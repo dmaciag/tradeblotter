@@ -1,0 +1,3532 @@
+USER:
+write me the create table script for trade record table. The name of the table is going to be trade record. It's going to have an ID, which is going to be an integer as a primary key, auto incrementing. It's going to have symbol, side, both as varchar. Symbol can be varchar 200, side can be varchar 20. Both are required. Quantity is going to be an integer. Price is going to be another column, is going to be a decimal or float, whichever is the standard one that matches decimal in C#. And date time for timestamp. All 6 properties are non-nullable.
+
+TOOL CALL (Glob):
+{
+  "pattern": "api/TradeBlotter.Api/**/*.{cs,sql,json,csproj}"
+}
+
+TOOL RESULT:
+api\TradeBlotter.Api\Properties\launchSettings.json
+api\TradeBlotter.Api\appsettings.Development.json
+api\TradeBlotter.Api\bin\Debug\net10.0\appsettings.Development.json
+api\TradeBlotter.Api\obj\Debug\net10.0\TradeBlotter.Api.GlobalUsings.g.cs
+api\TradeBlotter.Api\obj\Debug\net10.0\.NETCoreApp,Version=v10.0.AssemblyAttributes.cs
+api\TradeBlotter.Api\obj\Debug\net10.0\TradeBlotter.Api.AssemblyInfo.cs
+api\TradeBlotter.Api\obj\Debug\net10.0\staticwebassets.build.json
+api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.staticwebassets.endpoints.json
+api\TradeBlotter.Api\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+api\TradeBlotter.Api\Interfaces\ITradeRepository.cs
+api\TradeBlotter.Api\Interfaces\ITradeService.cs
+api\TradeBlotter.Api\Services\TradeService.cs
+api\TradeBlotter.Api\Controllers\TradesController.cs
+api\TradeBlotter.Api\Constants\Side.cs
+api\TradeBlotter.Api\Repositories\TradeRepository.cs
+api\TradeBlotter.Api\Models\TradeRecord.cs
+api\TradeBlotter.Api\appsettings.json
+api\TradeBlotter.Api\bin\Debug\net10.0\appsettings.json
+api\TradeBlotter.Api\Constants\ConnectionStrings.cs
+api\TradeBlotter.Api\Interfaces\ISqlDbService.cs
+api\TradeBlotter.Api\Services\SqlDbService.cs
+api\TradeBlotter.Api\Program.cs
+api\TradeBlotter.Api\TradeBlotter.Api.csproj
+api\TradeBlotter.Api\obj\project.assets.json
+api\TradeBlotter.Api\obj\Debug\net10.0\TradeBlotter.Api.MvcApplicationPartsAssemblyInfo.cs
+api\TradeBlotter.Api\obj\TradeBlotter.Api.csproj.nuget.dgspec.json
+api\TradeBlotter.Api\obj\Debug\net10.0\rpswa.dswa.cache.json
+api\TradeBlotter.Api\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+api\TradeBlotter.Api\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.deps.json
+api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.runtimeconfig.json
+
+TOOL CALL (Read):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Models\\TradeRecord.cs"
+}
+
+TOOL RESULT:
+1	namespace TradeBlotter.Api.Models;
+2	
+3	public class TradeRecord
+4	{
+5	    public required string Symbol { get; set; }
+6	
+7	    public required string Side { get; set; }
+8	
+9	    public required int Quantity { get; set; }
+10	
+11	    public required decimal Price { get; set; }
+12	
+13	    public required DateTime Timestamp { get; set; }
+14	}
+15
+
+TOOL CALL (Read):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\TradeBlotter.Api.csproj"
+}
+
+TOOL RESULT:
+1	<Project Sdk="Microsoft.NET.Sdk.Web">
+2	
+3	  <PropertyGroup>
+4	    <TargetFramework>net10.0</TargetFramework>
+5	    <Nullable>enable</Nullable>
+6	    <ImplicitUsings>enable</ImplicitUsings>
+7	  </PropertyGroup>
+8	
+9	  <ItemGroup>
+10	    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+11	    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+12	    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+13	    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+14	  </ItemGroup>
+15	
+16	</Project>
+17
+
+TOOL CALL (Read):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Services\\SqlDbService.cs"
+}
+
+TOOL RESULT:
+1	using System.Data;
+2	using Microsoft.Data.SqlClient;
+3	using TradeBlotter.Api.Constants;
+4	using TradeBlotter.Api.Interfaces;
+5	
+6	namespace TradeBlotter.Api.Services;
+7	
+8	public class SqlDbService(IConfiguration configuration) : ISqlDbService
+9	{
+10	    private readonly string _connectionString =
+11	        configuration.GetConnectionString(ConnectionStrings.TRADE_BLOTTER_DB)
+12	        ?? throw new InvalidOperationException($"Connection string '{ConnectionStrings.TRADE_BLOTTER_DB}' is not configured.");
+13	
+14	    public async Task<DataTable> LoadEntityAsync(string storedProcedureName, IList<SqlParameter> parameters)
+15	    {
+16	        await using var connection = new SqlConnection(_connectionString);
+17	        await using var command = CreateCommand(connection, storedProcedureName, parameters);
+18	        await connection.OpenAsync();
+19	        await using var reader = await command.ExecuteReaderAsync();
+20	
+21	        var table = new DataTable();
+22	        table.Load(reader);
+23	        return table;
+24	    }
+25	
+26	    public async Task WriteEntityAsync(string storedProcedureName, IList<SqlParameter> parameters)
+27	    {
+28	        await using var connection = new SqlConnection(_connectionString);
+29	        await using var command = CreateCommand(connection, storedProcedureName, parameters);
+30	        await connection.OpenAsync();
+31	        await command.ExecuteNonQueryAsync();
+32	    }
+33	
+34	    private static SqlCommand CreateCommand(SqlConnection connection, string storedProcedureName, IList<SqlParameter> parameters)
+35	    {
+36	        var command = new SqlCommand(storedProcedureName, connection) { CommandType = CommandType.StoredProcedure };
+37	        command.Parameters.AddRange(parameters.ToArray());
+38	        return command;
+39	    }
+40	}
+41
+
+TOOL CALL (Read):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\appsettings.json"
+}
+
+TOOL RESULT:
+1	{
+2	  "ConnectionStrings": {
+3	    "TradeBlotterDB": "Server=localhost;Database=tradeblotter;Integrated Security=True;TrustServerCertificate=True"
+4	  },
+5	  "Logging": {
+6	    "LogLevel": {
+7	      "Default": "Information",
+8	      "Microsoft.AspNetCore": "Warning"
+9	    }
+10	  },
+11	  "AllowedHosts": "*"
+12	}
+13
+
+CLAUDE:
+This is for SQL Server, which your project uses:
+
+```sql
+CREATE TABLE dbo.TradeRecord
+(
+    Id          INT             IDENTITY(1,1)   NOT NULL,
+    Symbol      VARCHAR(200)                    NOT NULL,
+    Side        VARCHAR(20)                     NOT NULL,
+    Quantity    INT                             NOT NULL,
+    Price       DECIMAL(18,4)                   NOT NULL,
+    [Timestamp] DATETIME2                       NOT NULL,
+    CONSTRAINT PK_TradeRecord PRIMARY KEY CLUSTERED (Id)
+);
+```
+
+- **Table name:** I wrote "trade record" as `TradeRecord` to match your C# class and avoid needing brackets around a space.
+- **Price:** `DECIMAL` is the match for C# `decimal`; `FLOAT` maps to `double` and can introduce rounding errors with money. `(18,4)` allows 4 decimal places, so raise the scale if you need finer prices.
+- **Timestamp:** `DATETIME2` matches C# `DateTime` with full precision. The column name is bracketed because `timestamp` is also a SQL Server type name.
+
+Your [TradeRecord.cs](api/TradeBlotter.Api/Models/TradeRecord.cs) has no `Id` property yet. Add `public int Id { get; set; }` if you want to read it back from the database. Leave off `required`, since the database generates the value.
+
+USER:
+In the db folder, create ddl in caps as a subfolder and put this trade record creation script in the tables folder under ddl.
+
+TOOL CALL (Bash):
+{
+  "command": "ls -la . && find . -ipath '*db*' -not -path '*/node_modules/*' -not -path '*/bin/*' -not -path '*/obj/*' -not -path './.git/*'",
+  "description": "Look for the existing db folder"
+}
+
+TOOL RESULT:
+total 21
+drwxr-xr-x 1 yas 197121  0 Dec 18 19:17 .
+drwxr-xr-x 1 yas 197121  0 Dec 18 18:45 ..
+drwxr-xr-x 1 yas 197121  0 Dec 18 19:07 .git
+-rw-r--r-- 1 yas 197121  0 Dec 18 18:47 README.md
+drwxr-xr-x 1 yas 197121  0 Dec 18 19:15 api
+drwxr-xr-x 1 yas 197121  0 Dec 18 18:47 db
+-rw-r--r-- 1 yas 197121 67 Dec 18 19:17 notes.txt
+drwxr-xr-x 1 yas 197121  0 Dec 18 19:06 ui
+./api/TradeBlotter.Api/Interfaces/ISqlDbService.cs
+./api/TradeBlotter.Api/Services/SqlDbService.cs
+./api/TradeBlotter.Tests/SqlDbServiceTests.cs
+./db
+./db/.gitkeep
+
+TOOL CALL (Write):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\db\\DDL\\tables\\TradeRecord.sql",
+  "content": "CREATE TABLE dbo.TradeRecord
+(
+    Id          INT             IDENTITY(1,1)   NOT NULL,
+    Symbol      VARCHAR(200)                    NOT NULL,
+    Side        VARCHAR(20)                     NOT NULL,
+    Quantity    INT                             NOT NULL,
+    Price       DECIMAL(18,4)                   NOT NULL,
+    [Timestamp] DATETIME2                       NOT NULL,
+    CONSTRAINT PK_TradeRecord PRIMARY KEY CLUSTERED (Id)
+);
+"
+}
+
+TOOL RESULT:
+File created successfully at: c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\db\DDL\tables\TradeRecord.sql (file state is current in your context — no need to Read it back)
+
+CLAUDE:
+I saved the create table script to [db/DDL/tables/TradeRecord.sql](db/DDL/tables/TradeRecord.sql). I haven't run it against your database.
+
+USER:
+create me a store procedure called tradeRecordsGet_sp. For now, no parameters.
+
+TOOL CALL (Read):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Services\\TradeService.cs"
+}
+
+TOOL RESULT:
+1	using TradeBlotter.Api.Interfaces;
+2	using TradeBlotter.Api.Models;
+3	
+4	namespace TradeBlotter.Api.Services;
+5	
+6	public class TradeService(ITradeRepository repository) : ITradeService
+7	{
+8	    public IList<TradeRecord> GetTrades() =>
+9	        repository.GetAll().OrderByDescending(trade => trade.Timestamp).ToList();
+10	}
+11
+
+TOOL CALL (Read):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Repositories\\TradeRepository.cs"
+}
+
+TOOL RESULT:
+1	using TradeBlotter.Api.Constants;
+2	using TradeBlotter.Api.Interfaces;
+3	using TradeBlotter.Api.Models;
+4	
+5	namespace TradeBlotter.Api.Repositories;
+6	
+7	public class TradeRepository : ITradeRepository
+8	{
+9	    private const int TradesPerSymbol = 4;
+10	
+11	    private static readonly (string Symbol, decimal Price)[] Instruments =
+12	    [
+13	        ("AAPL", 337.76m),
+14	        ("TTD", 15.50m),
+15	        ("TEAM", 127.69m),
+16	        ("NVDA", 141.22m),
+17	        ("RKLB", 59.93m)
+18	    ];
+19	
+20	    private static readonly IList<TradeRecord> Trades = GenerateTrades();
+21	
+22	    public IList<TradeRecord> GetAll() => Trades;
+23	
+24	    private static List<TradeRecord> GenerateTrades()
+25	    {
+26	        var tradingDays = GetPastMonthWeekdays();
+27	
+28	        return Instruments
+29	            .SelectMany(instrument => Enumerable.Range(0, TradesPerSymbol).Select(_ => new TradeRecord
+30	            {
+31	                Symbol = instrument.Symbol,
+32	                Side = Random.Shared.Next(2) == 0 ? Side.BUY : Side.SELL,
+33	                Quantity = Random.Shared.Next(1, 51) * 10,
+34	                Price = instrument.Price,
+35	                Timestamp = RandomMarketTime(tradingDays)
+36	            }))
+37	            .ToList();
+38	    }
+39	
+40	    private static List<DateTime> GetPastMonthWeekdays()
+41	    {
+42	        var eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+43	        var today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, eastern).Date;
+44	        var days = new List<DateTime>();
+45	
+46	        for (var day = today.AddMonths(-1); day < today; day = day.AddDays(1))
+47	        {
+48	            if (day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+49	            {
+50	                days.Add(day);
+51	            }
+52	        }
+53	
+54	        return days;
+55	    }
+56	
+57	    private static DateTime RandomMarketTime(List<DateTime> days)
+58	    {
+59	        var open = new TimeSpan(9, 30, 0);
+60	        var close = new TimeSpan(16, 0, 0);
+61	        var secondsAfterOpen = Random.Shared.Next((int)(close - open).TotalSeconds + 1);
+62	
+63	        return days[Random.Shared.Next(days.Count)] + open + TimeSpan.FromSeconds(secondsAfterOpen);
+64	    }
+65	}
+66
+
+TOOL CALL (Glob):
+{
+  "pattern": "db/**/*"
+}
+
+TOOL RESULT:
+db\.gitkeep
+db\DDL\tables\TradeRecord.sql
+
+TOOL CALL (Write):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\db\\DDL\\stored_procedures\\tradeRecordsGet_sp.sql",
+  "content": "CREATE OR ALTER PROCEDURE dbo.tradeRecordsGet_sp
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        Id,
+        Symbol,
+        Side,
+        Quantity,
+        Price,
+        [Timestamp]
+    FROM dbo.TradeRecord
+    ORDER BY [Timestamp] DESC;
+END;
+"
+}
+
+TOOL RESULT:
+File created successfully at: c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\db\DDL\stored_procedures\tradeRecordsGet_sp.sql (file state is current in your context — no need to Read it back)
+
+CLAUDE:
+I created `tradeRecordsGet_sp`, with no parameters, in [db/DDL/stored_procedures/tradeRecordsGet_sp.sql](db/DDL/stored_procedures/tradeRecordsGet_sp.sql). It returns all six columns from `dbo.TradeRecord`, newest first.
+
+I haven't run it. Run the table script first, then this one.
+
+Your API doesn't call it yet: [TradeRepository.cs](api/TradeBlotter.Api/Repositories/TradeRepository.cs) still generates random trades in memory. I can switch it to call the procedure through `SqlDbService` if you like.
+
+USER:
+Just give me a quick drop and recreate store procedure that has uppercase T on trade. But don't include the delete or drop SP in the script.
+
+TOOL CALL (Bash):
+{
+  "command": "cd /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter/db/DDL/stored_procedures && mv tradeRecordsGet_sp.sql tmp.sql && mv tmp.sql TradeRecordsGet_sp.sql && sed -i 's/dbo\\.tradeRecordsGet_sp/dbo.TradeRecordsGet_sp/' TradeRecordsGet_sp.sql && cat TradeRecordsGet_sp.sql && ls && grep -rn -i \"tradeRecordsGet\" /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter/api --include=*.cs",
+  "description": "Rename procedure script to uppercase T"
+}
+
+TOOL RESULT:
+CREATE OR ALTER PROCEDURE dbo.TradeRecordsGet_sp
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        Id,
+        Symbol,
+        Side,
+        Quantity,
+        Price,
+        [Timestamp]
+    FROM dbo.TradeRecord
+    ORDER BY [Timestamp] DESC;
+END;
+TradeRecordsGet_sp.sql
+/c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter/api/TradeBlotter.Api/Constants/StoredProcedures.cs:5:    public const string TRADE_RECORDS_GET = "dbo.tradeRecordsGet_sp";
+[This command modified 1 file you've previously read: tradeRecordsGet_sp.sql. Call Read before editing.]
+
+CLAUDE:
+The C# constant still uses the lowercase name, so I'll update it to match.
+
+TOOL CALL (Bash):
+{
+  "command": "cd /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter && sed -i 's/dbo\\.tradeRecordsGet_sp/dbo.TradeRecordsGet_sp/' api/TradeBlotter.Api/Constants/StoredProcedures.cs && grep -n TRADE_RECORDS_GET api/TradeBlotter.Api/Constants/StoredProcedures.cs",
+  "description": "Update procedure name constant"
+}
+
+TOOL RESULT:
+5:    public const string TRADE_RECORDS_GET = "dbo.TradeRecordsGet_sp";
+
+CLAUDE:
+Run this once to remove the old procedure:
+
+```sql
+DROP PROCEDURE IF EXISTS dbo.tradeRecordsGet_sp;
+```
+
+Then run [TradeRecordsGet_sp.sql](db/DDL/stored_procedures/TradeRecordsGet_sp.sql) to recreate it with the uppercase T. The script has no drop statement in it.
+
+I renamed the file and the procedure inside it, and updated the name in [StoredProcedures.cs](api/TradeBlotter.Api/Constants/StoredProcedures.cs) to match. I haven't run either statement against your database.
+
+USER:
+Actually, do include if it exists, then drop it. Otherwise, just create.
+
+TOOL CALL (Bash):
+{
+  "command": "cd /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter/db/DDL/stored_procedures && sed -i '1s/^CREATE OR ALTER PROCEDURE/DROP PROCEDURE IF EXISTS dbo.TradeRecordsGet_sp;\
+GO\
+\
+CREATE PROCEDURE/' TradeRecordsGet_sp.sql && cat TradeRecordsGet_sp.sql",
+  "description": "Add drop-if-exists to procedure script"
+}
+
+TOOL RESULT:
+DROP PROCEDURE IF EXISTS dbo.TradeRecordsGet_sp;
+GO
+
+CREATE PROCEDURE dbo.TradeRecordsGet_sp
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        Id,
+        Symbol,
+        Side,
+        Quantity,
+        Price,
+        [Timestamp]
+    FROM dbo.TradeRecord
+    ORDER BY [Timestamp] DESC;
+END;
+[This command modified 1 file you've previously read: tradeRecordsGet_sp.sql. Call Read before editing.]
+
+CLAUDE:
+I updated [TradeRecordsGet_sp.sql](db/DDL/stored_procedures/TradeRecordsGet_sp.sql) so it drops the procedure if it exists and then creates it:
+
+```sql
+DROP PROCEDURE IF EXISTS dbo.TradeRecordsGet_sp;
+GO
+```
+
+If the procedure doesn't exist, the drop does nothing and it's just created. With SQL Server's default case-insensitive collation, this also removes the old lowercase version, so you don't need the separate drop I gave you earlier. `GO` works in SSMS and `sqlcmd`. I haven't run the script.
+
+USER:
+Give me 5 dummy insert records. That I can put into the trade records table.
+
+TOOL CALL (Grep):
+{
+  "pattern": "const",
+  "path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Constants\\Side.cs",
+  "output_mode": "content"
+}
+
+TOOL RESULT:
+5:    public const string BUY = "BUY";
+6:    public const string SELL = "SELL";
+
+CLAUDE:
+```sql
+INSERT INTO dbo.TradeRecord (Symbol, Side, Quantity, Price, [Timestamp])
+VALUES
+    ('AAPL', 'BUY',  100, 337.7600, '2026-12-14T09:45:12'),
+    ('TTD',  'SELL', 250,  15.5000, '2026-12-15T11:02:37'),
+    ('TEAM', 'BUY',   50, 127.6900, '2026-12-16T13:18:05'),
+    ('NVDA', 'SELL', 120, 141.2200, '2026-12-17T10:30:49'),
+    ('RKLB', 'BUY',  400,  59.9300, '2026-12-17T15:41:23');
+```
+
+`Id` is left out because the database generates it. The symbols, prices and `BUY`/`SELL` values match your C# code, and the timestamps are during market hours this week.
+
+USER:
+create a store procedure called trade record insert _sp, which takes symbol, side quantity, price, and timestamp as arguments. All are required. And just inserts it into the table.
+
+TOOL CALL (Write):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\db\\DDL\\stored_procedures\\TradeRecordInsert_sp.sql",
+  "content": "DROP PROCEDURE IF EXISTS dbo.TradeRecordInsert_sp;
+GO
+
+CREATE PROCEDURE dbo.TradeRecordInsert_sp
+    @Symbol    VARCHAR(200),
+    @Side      VARCHAR(20),
+    @Quantity  INT,
+    @Price     DECIMAL(18,4),
+    @Timestamp DATETIME2
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO dbo.TradeRecord (Symbol, Side, Quantity, Price, [Timestamp])
+    VALUES (@Symbol, @Side, @Quantity, @Price, @Timestamp);
+END;
+"
+}
+
+TOOL RESULT:
+File created successfully at: c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\db\DDL\stored_procedures\TradeRecordInsert_sp.sql (file state is current in your context — no need to Read it back)
+
+CLAUDE:
+I created `TradeRecordInsert_sp` in [TradeRecordInsert_sp.sql](db/DDL/stored_procedures/TradeRecordInsert_sp.sql). It takes `@Symbol`, `@Side`, `@Quantity`, `@Price` and `@Timestamp`, and inserts them into `dbo.TradeRecord`. It drops the procedure first if it exists. I haven't run it.
+
+All five parameters are required, since none has a default. An explicit `NULL` would still be accepted by the procedure, but the insert would then fail on the `NOT NULL` columns.
+
+Example call:
+
+```sql
+EXEC dbo.TradeRecordInsert_sp
+    @Symbol = 'AAPL', @Side = 'BUY', @Quantity = 100,
+    @Price = 337.76, @Timestamp = '2026-12-17T10:15:00';
+```
+
+USER:
+Suggest me unit tests that you would add. Both simple and critical ones. I can think of race conditions. Duplicate trades. Incorrect calculations.
+
+TOOL CALL (Bash):
+{
+  "command": "cd /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter && git ls-files -co --exclude-standard -- api db ui/src README.md notes.txt | grep -v lock",
+  "description": "List project files"
+}
+
+TOOL RESULT:
+ui/src/features/positions/index.ts
+ui/src/features/trades/index.ts
+README.md
+api/.gitignore
+api/Directory.Build.props
+api/TradeBlotter.Api/Constants/ConfigurationSections.cs
+api/TradeBlotter.Api/Constants/ConnectionStrings.cs
+api/TradeBlotter.Api/Constants/HubEvents.cs
+api/TradeBlotter.Api/Constants/Side.cs
+api/TradeBlotter.Api/Controllers/ConfigurationController.cs
+api/TradeBlotter.Api/Controllers/PositionController.cs
+api/TradeBlotter.Api/Controllers/TradeController.cs
+api/TradeBlotter.Api/Hubs/PositionHub.cs
+api/TradeBlotter.Api/Hubs/TradeHub.cs
+api/TradeBlotter.Api/Interfaces/IPositionService.cs
+api/TradeBlotter.Api/Interfaces/ISqlDbService.cs
+api/TradeBlotter.Api/Interfaces/ITradeRepository.cs
+api/TradeBlotter.Api/Interfaces/ITradeService.cs
+api/TradeBlotter.Api/Models/Position.cs
+api/TradeBlotter.Api/Models/TradeRecord.cs
+api/TradeBlotter.Api/Models/TradeRecordInput.cs
+api/TradeBlotter.Api/Program.cs
+api/TradeBlotter.Api/Properties/launchSettings.json
+api/TradeBlotter.Api/Repositories/TradeRepository.cs
+api/TradeBlotter.Api/Services/PositionService.cs
+api/TradeBlotter.Api/Services/SqlDbService.cs
+api/TradeBlotter.Api/Services/TradeService.cs
+api/TradeBlotter.Api/TradeBlotter.Api.csproj
+api/TradeBlotter.Api/TradeBlotter.Api.http
+api/TradeBlotter.Api/appsettings.Development.json
+api/TradeBlotter.Api/appsettings.json
+api/TradeBlotter.Tests/TradeBlotter.Tests.csproj
+api/TradeBlotter.Tests/TradeRepositoryTests.cs
+api/TradeBlotter.slnx
+db/.gitkeep
+db/DDL/stored_procedures/TradeRecordInsert_sp.sql
+db/DDL/stored_procedures/TradeRecordsGetAll_sp.sql
+db/DDL/stored_procedures/TradeRecordsGet_sp.sql
+db/DDL/tables/TradeRecord.sql
+notes.txt
+ui/src/app/App.vue
+ui/src/app/NavMenu.vue
+ui/src/app/main.ts
+ui/src/app/router/index.ts
+ui/src/app/style.css
+ui/src/features/positions/services/positionDataService.ts
+ui/src/features/positions/stores/positionStore.ts
+ui/src/features/positions/types/Position.ts
+ui/src/features/positions/views/PositionsView.vue
+ui/src/features/trades/components/DuplicateOrderModal.vue
+ui/src/features/trades/components/NewTradeModal.vue
+ui/src/features/trades/components/SideBadge.vue
+ui/src/features/trades/components/SymbolInput.vue
+ui/src/features/trades/services/recentOrderCache.ts
+ui/src/features/trades/services/tradeDataService.ts
+ui/src/features/trades/stores/tradeStore.ts
+ui/src/features/trades/types/TradeRecord.ts
+ui/src/features/trades/types/TradeRecordInput.ts
+ui/src/features/trades/views/TradeBlotterView.vue
+ui/src/shared/api/apiClient.ts
+ui/src/shared/api/configurationDataService.ts
+ui/src/shared/api/hubConnection.ts
+ui/src/shared/grid/ColumnHeader.vue
+ui/src/shared/grid/gridDefaults.ts
+ui/src/shared/live-feed/ConnectionIndicator.vue
+ui/src/shared/live-feed/liveFeed.ts
+ui/src/shared/toast/ErrorToast.vue
+ui/src/shared/toast/errorToast.ts
+ui/src/shared/toast/toastHost.ts
+
+TOOL CALL (Bash):
+{
+  "command": "cat notes.txt README.md; cd api && cat TradeBlotter.Api/{Controllers,Services,Repositories,Models,Hubs,Constants}/*.cs TradeBlotter.Api/Program.cs TradeBlotter.Tests/*.cs TradeBlotter.Tests/*.csproj; cat ../db/DDL/stored_procedures/*.sql",
+  "description": "Read API, tests and SQL"
+}
+
+TOOL CALL (Bash):
+{
+  "command": "cd /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter/ui && cat package.json src/features/trades/{services,stores,types}/*.ts src/features/trades/components/{NewTradeModal,DuplicateOrderModal,SymbolInput}.vue src/features/positions/stores/*.ts src/shared/live-feed/liveFeed.ts src/shared/api/{apiClient,hubConnection}.ts",
+  "description": "Read UI trade logic"
+}
+
+TOOL RESULT:
+It might be a good idea to flatten the side in the DB as a 1 or 2.
+
+Average cost stays the same when we sell part of a position. It is what we paid for the shares we still hold, so a sell does not change it. Only a new buy does.
+Example: buy 100 at $150, then sell 20 at $250. Average cost stays $150, realized P&L is $2,000, and the break-even price is $125 ((15,000 - 5,000) / 80).
+Lowering the average cost on a profitable sell would count the profit twice once we show P&L.
+It might be a good idea to add Realized P&L and Break-even columns to the positions grid. The position service can calculate both from the trades, with no DB changes.
+
+Open question: if someone tries to sell more than our position shows, should that be a hard block or just a warning?
+Right now it is a hard block. The new trade modal shows the reason and disables Submit, and the API rejects the trade as well.
+With a warning, the trader could confirm and sell anyway, which would take the position negative (short). The API check would have to change too, not just the modal.
+
+We might want to have a caching layer in between the DB and the UI.
+Along with that, we need to figure out how often the UI should get data from the DB. What if someone runs a DML query directly against the DB, for example deleting data? The API pushes live updates only for trades that go through it, so the grid would not change until the screen is refreshed (or the live feed reconnects). This scenario needs to be covered too, including how the cache finds out about the change.
+| Trades | Positions | New trade |
+|---|---|---|
+| ![Trades grid with timestamp, symbol, side, quantity, price and notional value](docs/images/trades.png) | ![Positions grid with symbol, current net position and average cost](docs/images/positions.png) | ![New trade form with symbol, side, quantity and price](docs/images/new-trade.png) |
+
+# Trade Blotter
+
+A trade blotter with live updates. Trades booked in one browser appear in every other open browser, and positions are recalculated as trades are saved.
+
+| Folder | Contents |
+|---|---|
+| `ui` | Vue 3, TypeScript, AG Grid and Pinia |
+| `api` | ASP.NET Core Web API with SignalR |
+| `db` | SQL Server table and stored procedures |
+
+## Prerequisites
+
+- Node.js 22.12 or later
+- .NET 10 SDK
+- SQL Server running locally
+
+## Set up the database (first time only)
+
+Either run the commands below, or run the scripts by hand.
+
+### Option 1: command line
+
+From the root of the repository:
+
+```
+sqlcmd -S localhost -E -Q "CREATE DATABASE tradeblotter"
+sqlcmd -S localhost -E -d tradeblotter -i db/DDL/tables/TradeRecord.sql
+sqlcmd -S localhost -E -d tradeblotter -i db/DDL/stored_procedures/TradeRecordInsert_sp.sql
+sqlcmd -S localhost -E -d tradeblotter -i db/DDL/stored_procedures/TradeRecordsGet_sp.sql
+sqlcmd -S localhost -E -d tradeblotter -i db/DDL/stored_procedures/TradeRecordsGetAll_sp.sql
+```
+
+### Option 2: by hand
+
+In SQL Server Management Studio, create a database called `tradeblotter`. Then run these scripts against it, with the table first:
+
+1. `db/DDL/tables/TradeRecord.sql`
+2. The three stored procedures in `db/DDL/stored_procedures`, in any order:
+   - `TradeRecordInsert_sp.sql`
+   - `TradeRecordsGet_sp.sql`
+   - `TradeRecordsGetAll_sp.sql`
+
+### Connection
+
+The API connects to `localhost` with your Windows login. To use a different server, change `TradeBlotterDB` in `api/TradeBlotter.Api/appsettings.json`.
+
+## Start the backend
+
+Start the backend first, using either option. It runs on http://localhost:8175, and Swagger is at http://localhost:8175/swagger.
+
+### Option 1: command line
+
+```
+cd api
+dotnet run --project TradeBlotter.Api --launch-profile http
+```
+
+Press `Ctrl+C` to stop it.
+
+### Option 2: Visual Studio, with the debugger
+
+1. Open `api/TradeBlotter.slnx` in Visual Studio 2026, which .NET 10 requires.
+2. Right-click `TradeBlotter.Api` and choose **Set as Startup Project**.
+3. Choose the **http** profile in the drop-down next to the Run button. The **https** profile redirects requests, which stops the UI from reaching the API.
+4. Press `F5` to start with the debugger, or `Ctrl+F5` to start without it.
+
+To try the debugger, set a breakpoint in `TradeController.SubmitTrade` and book a trade in the UI.
+
+## Start the UI
+
+In a second terminal, from the root of the repository:
+
+```
+cd ui
+npm install
+npm run dev
+```
+
+Open http://localhost:5175. `npm install` is only needed the first time, or when the packages change.
+
+## Settings
+
+These are in the `AppConfig` section of `api/TradeBlotter.Api/appsettings.json`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `WebSocketReconnectSeconds` | 5 | How long the UI waits before trying to reconnect |
+| `DuplicateOrderWarningMinutes` | 5 | How long the UI warns about repeating an order with the same symbol, side and quantity. 0 turns it off |
+
+## Improvements
+
+- **Store side as a number.** Save it in the database as 1 or 2 instead of text.
+- **Add Realized P&L and Break-even columns** to the positions grid. The position service can calculate both from the trades, with no database changes.
+- **Add a caching layer** between the database and the UI.
+
+## Notes and questions
+
+- **Note: selling does not change average cost.** It is what we paid for the shares we still hold, so only a new buy changes it. For example, buy 100 at $150 and sell 20 at $250: average cost stays at $150, realized P&L is $2,000 and the break-even price is $125. Lowering the average cost instead would count the profit twice once we show P&L.
+- **Question: should selling more than the current position be blocked, or just trigger a warning?** Today it is blocked in both the new trade form and the API. A warning would let a trader go short, and the API check would have to change too.
+- **Question: how often should the UI get data from the database?**
+- **Question: how should we handle changes made directly in the database?** Live updates only cover trades that go through the API. If someone deletes rows with a query, the grids do not change until the page is refreshed or the live feed reconnects. A cache would also need to find out about the change.
+using Microsoft.AspNetCore.Mvc;
+using TradeBlotter.Api.Constants;
+
+namespace TradeBlotter.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class ConfigurationController : ControllerBase
+{
+    private readonly IConfiguration _configuration;
+
+    public ConfigurationController(IConfiguration configuration)
+    {
+        _configuration = configuration;
+    }
+
+    [HttpGet("{key}")]
+    public string? GetValue(string key)
+    {
+        return _configuration.GetSection(ConfigurationSections.APP_CONFIG)[key];
+    }
+}
+using Microsoft.AspNetCore.Mvc;
+using TradeBlotter.Api.Interfaces;
+using TradeBlotter.Api.Models;
+
+namespace TradeBlotter.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class PositionController : ControllerBase
+{
+    private readonly IPositionService _positionService;
+
+    public PositionController(IPositionService positionService)
+    {
+        _positionService = positionService;
+    }
+
+    [HttpGet]
+    public async Task<IList<Position>> GetPositions()
+    {
+        return await _positionService.GetPositionsAsync();
+    }
+}
+using Microsoft.AspNetCore.Mvc;
+using TradeBlotter.Api.Interfaces;
+using TradeBlotter.Api.Models;
+
+namespace TradeBlotter.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class TradeController : ControllerBase
+{
+    private readonly ITradeService _tradeService;
+    private readonly ILogger<TradeController> _logger;
+
+    public TradeController(ITradeService tradeService, ILogger<TradeController> logger)
+    {
+        _tradeService = tradeService;
+        _logger = logger;
+    }
+
+    [HttpGet]
+    public async Task<IList<TradeRecord>> GetTrades()
+    {
+        return await _tradeService.GetTradesAsync();
+    }
+
+    [HttpGet("rejection-reason")]
+    public async Task<string?> GetRejectionReason(string symbol, string side, long quantity)
+    {
+        return await _tradeService.GetRejectionReasonAsync(symbol, side, quantity);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SubmitTrade(TradeRecordInput trade)
+    {
+        var rejectionReason = await _tradeService.AddTradeAsync(trade);
+
+        if (rejectionReason is not null)
+        {
+            _logger.LogWarning("Trade rejected: {RejectionReason}", rejectionReason);
+
+            return BadRequest(new { message = rejectionReason });
+        }
+
+        _logger.LogInformation(
+            "Trade submitted: {Side} {Quantity} {Symbol} @ {Price}",
+            trade.Side, trade.Quantity, trade.Symbol, trade.Price);
+
+        return Ok(trade);
+    }
+}
+using Microsoft.AspNetCore.SignalR;
+using TradeBlotter.Api.Constants;
+using TradeBlotter.Api.Hubs;
+using TradeBlotter.Api.Interfaces;
+using TradeBlotter.Api.Models;
+
+namespace TradeBlotter.Api.Services;
+
+public class PositionService : IPositionService
+{
+    private readonly ITradeRepository _tradeRepository;
+    private readonly IHubContext<PositionHub> _hubContext;
+    private readonly ILogger<PositionService> _logger;
+
+    public PositionService(ITradeRepository tradeRepository, IHubContext<PositionHub> hubContext, ILogger<PositionService> logger)
+    {
+        _tradeRepository = tradeRepository;
+        _hubContext = hubContext;
+        _logger = logger;
+    }
+
+    public async Task<IList<Position>> GetPositionsAsync()
+    {
+        var trades = await _tradeRepository.GetAllTradesAsync();
+        var positions = CalculatePositions(trades);
+
+        return positions;
+    }
+
+    public async Task<Position?> GetPositionAsync(string symbol)
+    {
+        var trades = await _tradeRepository.GetTradesAsync(symbol);
+        var positions = CalculatePositions(trades);
+        var symbolPosition = positions.FirstOrDefault(position => string.Equals(position.Symbol, symbol, StringComparison.OrdinalIgnoreCase));
+
+        return symbolPosition;
+    }
+
+    public async Task PublishPositionUpdateAsync(string symbol, string side)
+    {
+        try
+        {
+            var position = await GetPositionAsync(symbol);
+
+            if (position is null)
+            {
+                return;
+            }
+
+            await _hubContext.Clients.All.SendAsync(HubEvents.POSITION_UPDATED, position, side);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Trade was saved, but the position update for {Symbol} was not published", symbol);
+        }
+    }
+
+    private IList<Position> CalculatePositions(IList<TradeRecord> trades)
+    {
+        var positionsBySymbol = new Dictionary<string, Position>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var trade in trades)
+        {
+            if (!positionsBySymbol.TryGetValue(trade.Symbol, out var position))
+            {
+                position = new Position { Symbol = trade.Symbol, CurrentNetPosition = 0, AverageCost = 0 };
+                positionsBySymbol.Add(trade.Symbol, position);
+            }
+
+            ApplyTrade(position, trade);
+        }
+
+        foreach (var position in positionsBySymbol.Values)
+        {
+            position.AverageCost = Math.Round(position.AverageCost, 4);
+        }
+
+        var positions = positionsBySymbol.Values.OrderBy(position => position.Symbol).ToList();
+
+        return positions;
+    }
+
+    private void ApplyTrade(Position position, TradeRecord trade)
+    {
+        var tradeQuantity = string.Equals(trade.Side, Side.SELL, StringComparison.OrdinalIgnoreCase)
+            ? -trade.Quantity
+            : trade.Quantity;
+        var currentQuantity = position.CurrentNetPosition;
+        var newQuantity = currentQuantity + tradeQuantity;
+
+        if (currentQuantity == 0 || Math.Sign(currentQuantity) == Math.Sign(tradeQuantity))
+        {
+            var totalCost = Math.Abs(currentQuantity) * position.AverageCost + Math.Abs(tradeQuantity) * trade.Price;
+            position.AverageCost = newQuantity == 0 ? 0 : totalCost / Math.Abs(newQuantity);
+        }
+        else if (newQuantity == 0)
+        {
+            position.AverageCost = 0;
+        }
+        else if (Math.Sign(newQuantity) != Math.Sign(currentQuantity))
+        {
+            position.AverageCost = trade.Price;
+        }
+
+        position.CurrentNetPosition = newQuantity;
+    }
+}
+using System.Data;
+using Microsoft.Data.SqlClient;
+using TradeBlotter.Api.Constants;
+using TradeBlotter.Api.Interfaces;
+
+namespace TradeBlotter.Api.Services;
+
+public class SqlDbService : ISqlDbService
+{
+    private readonly IConfiguration _configuration;
+    private readonly string _connectionString;
+
+    public SqlDbService(IConfiguration configuration)
+    {
+        _configuration = configuration;
+        _connectionString = _configuration.GetConnectionString(ConnectionStrings.TRADE_BLOTTER_DB)
+            ?? throw new InvalidOperationException($"Connection string '{ConnectionStrings.TRADE_BLOTTER_DB}' is not configured.");
+    }
+
+    public async Task<DataSet> LoadEntityAsync(string storedProcedureName, IList<SqlParameter> parameters)
+    {
+        try
+        {
+            await using var connection = new SqlConnection(_connectionString);
+            await using var command = CreateCommand(connection, storedProcedureName, parameters);
+            await connection.OpenAsync();
+            await using var reader = await command.ExecuteReaderAsync();
+
+            var ds = new DataSet { EnforceConstraints = false };
+
+            while (!reader.IsClosed && reader.FieldCount > 0)
+            {
+                var table = ds.Tables.Add();
+                table.Load(reader);
+            }
+
+            return ds;
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Database reading error: {ex.Message}", ex);
+        }
+    }
+
+    public async Task WriteEntityAsync(string storedProcedureName, IList<SqlParameter> parameters)
+    {
+        try
+        {
+            await using var connection = new SqlConnection(_connectionString);
+            await using var command = CreateCommand(connection, storedProcedureName, parameters);
+            await connection.OpenAsync();
+            await command.ExecuteNonQueryAsync();
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Database saving error: {ex.Message}", ex);
+        }
+    }
+
+    private static SqlCommand CreateCommand(SqlConnection connection, string storedProcedureName, IList<SqlParameter> parameters)
+    {
+        var command = new SqlCommand(storedProcedureName, connection) { CommandType = CommandType.StoredProcedure };
+        command.Parameters.AddRange(parameters.ToArray());
+
+        return command;
+    }
+}
+using System.Collections.Concurrent;
+using Microsoft.AspNetCore.SignalR;
+using TradeBlotter.Api.Constants;
+using TradeBlotter.Api.Hubs;
+using TradeBlotter.Api.Interfaces;
+using TradeBlotter.Api.Models;
+
+namespace TradeBlotter.Api.Services;
+
+public class TradeService : ITradeService
+{
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> SymbolLocks = new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly TimeZoneInfo EasternTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+
+    private readonly ITradeRepository _tradeRepository;
+    private readonly IPositionService _positionService;
+    private readonly IHubContext<TradeHub> _hubContext;
+    private readonly ILogger<TradeService> _logger;
+
+    public TradeService(
+        ITradeRepository tradeRepository,
+        IPositionService positionService,
+        IHubContext<TradeHub> hubContext,
+        ILogger<TradeService> logger)
+    {
+        _tradeRepository = tradeRepository;
+        _positionService = positionService;
+        _hubContext = hubContext;
+        _logger = logger;
+    }
+
+    public async Task<IList<TradeRecord>> GetTradesAsync()
+    {
+        var trades = await _tradeRepository.GetAllTradesAsync();
+        var newestFirst = trades.Reverse().ToList();
+
+        return newestFirst;
+    }
+
+    public async Task<string?> GetRejectionReasonAsync(string symbol, string side, long quantity)
+    {
+        var isSell = string.Equals(side, Side.SELL, StringComparison.OrdinalIgnoreCase);
+
+        if (!isSell && !string.Equals(side, Side.BUY, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"Side must be {Side.BUY} or {Side.SELL}.";
+        }
+
+        if (quantity <= 0)
+        {
+            return "Quantity must be greater than 0.";
+        }
+
+        if (!isSell)
+        {
+            return null;
+        }
+
+        var position = await _positionService.GetPositionAsync(symbol);
+        var available = Math.Max(0, position?.CurrentNetPosition ?? 0);
+
+        var rejectionReason = quantity > available
+            ? $"Cannot sell {quantity} {symbol}. Available position: {available}."
+            : null;
+
+        return rejectionReason;
+    }
+
+    public async Task<string?> AddTradeAsync(TradeRecordInput input)
+    {
+        var symbolLock = SymbolLocks.GetOrAdd(input.Symbol, _ => new SemaphoreSlim(1, 1));
+        await symbolLock.WaitAsync();
+
+        try
+        {
+            var rejectionReason = await GetRejectionReasonAsync(input.Symbol, input.Side, input.Quantity);
+
+            if (rejectionReason is not null)
+            {
+                return rejectionReason;
+            }
+
+            var trade = new TradeRecord
+            {
+                Symbol = input.Symbol,
+                Side = input.Side,
+                Quantity = input.Quantity,
+                Price = input.Price,
+                Timestamp = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, EasternTimeZone)
+            };
+
+            trade.Id = await _tradeRepository.SaveTradeAsync(trade);
+            await PublishTradeAsync(trade);
+            await _positionService.PublishPositionUpdateAsync(trade.Symbol, trade.Side);
+
+            return null;
+        }
+        finally
+        {
+            symbolLock.Release();
+        }
+    }
+
+    private async Task PublishTradeAsync(TradeRecord trade)
+    {
+        try
+        {
+            await _hubContext.Clients.All.SendAsync(HubEvents.TRADE_ADDED, trade);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Trade {Id} was saved, but was not published", trade.Id);
+        }
+    }
+}
+using System.Data;
+using Microsoft.Data.SqlClient;
+using TradeBlotter.Api.Interfaces;
+using TradeBlotter.Api.Models;
+
+namespace TradeBlotter.Api.Repositories;
+
+public class TradeRepository : ITradeRepository
+{
+    private const string SP_TRADE_RECORDS_GET_ALL = "dbo.TradeRecordsGetAll_sp";
+    private const string SP_TRADE_RECORDS_GET = "dbo.TradeRecordsGet_sp";
+    private const string SP_TRADE_RECORD_INSERT = "dbo.TradeRecordInsert_sp";
+
+    private readonly ISqlDbService _sqlDbService;
+
+    public TradeRepository(ISqlDbService sqlDbService)
+    {
+        _sqlDbService = sqlDbService;
+    }
+
+    public async Task<IList<TradeRecord>> GetAllTradesAsync()
+    {
+        var ds = await _sqlDbService.LoadEntityAsync(SP_TRADE_RECORDS_GET_ALL, []);
+
+        return MapTradeRecords(ds);
+    }
+
+    public async Task<IList<TradeRecord>> GetTradesAsync(string symbol)
+    {
+        var parameters = new List<SqlParameter>
+        {
+            new SqlParameter("@Symbol", SqlDbType.VarChar, 200) { Value = symbol }
+        };
+
+        var ds = await _sqlDbService.LoadEntityAsync(SP_TRADE_RECORDS_GET, parameters);
+
+        return MapTradeRecords(ds);
+    }
+
+    public async Task<int> SaveTradeAsync(TradeRecord trade)
+    {
+        try
+        {
+            var id = new SqlParameter("@Id", SqlDbType.Int) { Direction = ParameterDirection.Output };
+            var parameters = new List<SqlParameter>
+            {
+                new SqlParameter("@Symbol", SqlDbType.VarChar, 200) { Value = trade.Symbol },
+                new SqlParameter("@Side", SqlDbType.VarChar, 20) { Value = trade.Side },
+                new SqlParameter("@Quantity", SqlDbType.BigInt) { Value = trade.Quantity },
+                new SqlParameter("@Price", SqlDbType.Decimal) { Precision = 18, Scale = 4, Value = trade.Price },
+                new SqlParameter("@Timestamp", SqlDbType.DateTime2) { Value = trade.Timestamp },
+                id
+            };
+
+            await _sqlDbService.WriteEntityAsync(SP_TRADE_RECORD_INSERT, parameters);
+
+            return (int)id.Value;
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                $"Failed to insert trade. Symbol: {trade.Symbol}, Side: {trade.Side}, " +
+                $"Quantity: {trade.Quantity}, Price: {trade.Price}, Timestamp: {trade.Timestamp:O}. {ex.Message}",
+                ex);
+        }
+    }
+
+    private IList<TradeRecord> MapTradeRecords(DataSet ds)
+    {
+        var trades = new List<TradeRecord>();
+
+        if (ds.Tables.Count == 0)
+        {
+            return trades;
+        }
+
+        foreach (var row in ds.Tables[0].Rows.Cast<DataRow>())
+        {
+            trades.Add(new TradeRecord
+            {
+                Id = row.Field<int>("Id"),
+                Symbol = row.Field<string>("Symbol")!,
+                Side = row.Field<string>("Side")!,
+                Quantity = row.Field<long>("Quantity"),
+                Price = row.Field<decimal>("Price"),
+                Timestamp = row.Field<DateTime>("Timestamp")
+            });
+        }
+
+        return trades;
+    }
+}
+namespace TradeBlotter.Api.Models;
+
+public class Position
+{
+    public required string Symbol { get; set; }
+
+    public required long CurrentNetPosition { get; set; }
+
+    public required decimal AverageCost { get; set; }
+}
+namespace TradeBlotter.Api.Models;
+
+public class TradeRecord
+{
+    public int Id { get; set; }
+
+    public required string Symbol { get; set; }
+
+    public required string Side { get; set; }
+
+    public required long Quantity { get; set; }
+
+    public required decimal Price { get; set; }
+
+    public required DateTime Timestamp { get; set; }
+}
+namespace TradeBlotter.Api.Models;
+
+public class TradeRecordInput
+{
+    public required string Symbol { get; set; }
+
+    public required string Side { get; set; }
+
+    public required long Quantity { get; set; }
+
+    public required decimal Price { get; set; }
+}
+using Microsoft.AspNetCore.SignalR;
+
+namespace TradeBlotter.Api.Hubs;
+
+public class PositionHub : Hub
+{
+}
+using Microsoft.AspNetCore.SignalR;
+
+namespace TradeBlotter.Api.Hubs;
+
+public class TradeHub : Hub
+{
+}
+namespace TradeBlotter.Api.Constants;
+
+public static class ConfigurationSections
+{
+    public const string APP_CONFIG = "AppConfig";
+}
+namespace TradeBlotter.Api.Constants;
+
+public static class ConnectionStrings
+{
+    public const string TRADE_BLOTTER_DB = "TradeBlotterDB";
+}
+namespace TradeBlotter.Api.Constants;
+
+public static class HubEvents
+{
+    public const string POSITION_UPDATED = "PositionUpdated";
+    public const string TRADE_ADDED = "TradeAdded";
+}
+namespace TradeBlotter.Api.Constants;
+
+public static class Side
+{
+    public const string BUY = "BUY";
+    public const string SELL = "SELL";
+}
+using Microsoft.AspNetCore.Http.Connections;
+using TradeBlotter.Api.Hubs;
+using TradeBlotter.Api.Interfaces;
+using TradeBlotter.Api.Repositories;
+using TradeBlotter.Api.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+
+builder.Services.AddControllers();
+builder.Services.AddScoped<ITradeRepository, TradeRepository>();
+builder.Services.AddScoped<ITradeService, TradeService>();
+builder.Services.AddTransient<ISqlDbService, SqlDbService>();
+builder.Services.AddTransient<IPositionService, PositionService>();
+builder.Services.AddSignalR();
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next(context);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
+
+        if (context.Response.HasStarted)
+        {
+            throw;
+        }
+
+        context.Response.Clear();
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(new { message = $"An exception occurred. Reason: {ex.Message}" });
+    }
+});
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "TradeBlotter API v1"));
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapHub<PositionHub>("/hubs/positions", options => options.Transports = HttpTransportType.WebSockets);
+app.MapHub<TradeHub>("/hubs/trades", options => options.Transports = HttpTransportType.WebSockets);
+
+app.Run();
+using System.Data;
+using Microsoft.Data.SqlClient;
+using TradeBlotter.Api.Constants;
+using TradeBlotter.Api.Interfaces;
+using TradeBlotter.Api.Repositories;
+
+namespace TradeBlotter.Tests;
+
+public class TradeRepositoryTests
+{
+    [Fact]
+    public async Task GetAllTrades_CallsStoredProcedureWithNoParameters_AndMapsRows()
+    {
+        var table = new DataTable();
+        table.Columns.Add("Id", typeof(int));
+        table.Columns.Add("Symbol", typeof(string));
+        table.Columns.Add("Side", typeof(string));
+        table.Columns.Add("Quantity", typeof(long));
+        table.Columns.Add("Price", typeof(decimal));
+        table.Columns.Add("Timestamp", typeof(DateTime));
+        var timestamp = new DateTime(2026, 12, 17, 10, 30, 0);
+        table.Rows.Add(1, "AAPL", Side.BUY, 100, 337.76m, timestamp);
+        var sqlDbService = new FakeSqlDbService(table);
+
+        var trades = await new TradeRepository(sqlDbService).GetAllTradesAsync();
+
+        Assert.Equal("dbo.TradeRecordsGetAll_sp", sqlDbService.StoredProcedureName);
+        Assert.Empty(sqlDbService.Parameters!);
+        var trade = Assert.Single(trades);
+        Assert.Equal("AAPL", trade.Symbol);
+        Assert.Equal(Side.BUY, trade.Side);
+        Assert.Equal(100, trade.Quantity);
+        Assert.Equal(337.76m, trade.Price);
+        Assert.Equal(timestamp, trade.Timestamp);
+    }
+
+    private sealed class FakeSqlDbService(DataTable table) : ISqlDbService
+    {
+        public string? StoredProcedureName { get; private set; }
+
+        public IList<SqlParameter>? Parameters { get; private set; }
+
+        public Task<DataSet> LoadEntityAsync(string storedProcedureName, IList<SqlParameter> parameters)
+        {
+            StoredProcedureName = storedProcedureName;
+            Parameters = parameters;
+            var ds = new DataSet();
+            ds.Tables.Add(table);
+            return Task.FromResult(ds);
+        }
+
+        public Task WriteEntityAsync(string storedProcedureName, IList<SqlParameter> parameters) =>
+            throw new NotSupportedException();
+    }
+}
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TradeBlotter.Api\TradeBlotter.Api.csproj" />
+  </ItemGroup>
+
+</Project>DROP PROCEDURE IF EXISTS dbo.TradeRecordInsert_sp;
+GO
+
+CREATE PROCEDURE dbo.TradeRecordInsert_sp
+    @Symbol    VARCHAR(200),
+    @Side      VARCHAR(20),
+    @Quantity  BIGINT,
+    @Price     DECIMAL(18,4),
+    @Timestamp DATETIME2,
+    @Id        INT = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO dbo.TradeRecord (Symbol, Side, Quantity, Price, [Timestamp])
+    VALUES (@Symbol, @Side, @Quantity, @Price, @Timestamp);
+
+    SET @Id = SCOPE_IDENTITY();
+END;
+DROP PROCEDURE IF EXISTS dbo.TradeRecordsGetAll_sp;
+GO
+
+CREATE PROCEDURE dbo.TradeRecordsGetAll_sp
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        Id,
+        Symbol,
+        Side,
+        Quantity,
+        Price,
+        [Timestamp]
+    FROM dbo.TradeRecord
+    ORDER BY [Timestamp], Id;
+END;
+DROP PROCEDURE IF EXISTS dbo.TradeRecordsGet_sp;
+GO
+
+CREATE PROCEDURE dbo.TradeRecordsGet_sp
+    @Symbol VARCHAR(200)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        Id,
+        Symbol,
+        Side,
+        Quantity,
+        Price,
+        [Timestamp]
+    FROM dbo.TradeRecord
+    WHERE Symbol = @Symbol
+    ORDER BY [Timestamp], Id;
+END;
+
+TOOL RESULT:
+{
+  "name": "ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "lint": "eslint .",
+    "build": "eslint . && vue-tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
+    "ag-grid-community": "^37.0.0",
+    "ag-grid-vue3": "^37.0.0",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.6",
+    "vue-sonner": "^2.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/tsconfig": "^0.9.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.3",
+    "vue-tsc": "^3.4.1"
+  }
+}
+import type { TradeRecordInput } from '../types/TradeRecordInput'
+import { configurationDataService } from '@/shared/api/configurationDataService'
+
+export interface RecentOrder extends TradeRecordInput {
+  submittedAt: number
+}
+
+const STORAGE_KEY = 'recentOrders'
+const WARNING_MINUTES_KEY = 'DuplicateOrderWarningMinutes'
+const DEFAULT_WARNING_MINUTES = 5
+
+function readAll(): RecentOrder[] {
+  try {
+    const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    return Array.isArray(orders) ? orders : []
+  } catch {
+    return []
+  }
+}
+
+async function getWindowMs(): Promise<number> {
+  const value = await configurationDataService.getValue(WARNING_MINUTES_KEY).catch(() => '')
+  const minutes = value === '' ? NaN : Number(value)
+  return (minutes >= 0 ? minutes : DEFAULT_WARNING_MINUTES) * 60_000
+}
+
+export const recentOrderCache = {
+  async findDuplicate(order: TradeRecordInput): Promise<RecentOrder | undefined> {
+    const oldestAllowed = Date.now() - (await getWindowMs())
+    return readAll()
+      .filter(
+        (recent) =>
+          recent.submittedAt > oldestAllowed &&
+          recent.symbol === order.symbol &&
+          recent.side === order.side &&
+          recent.quantity === order.quantity,
+      )
+      .at(-1)
+  },
+
+  async add(order: TradeRecordInput): Promise<void> {
+    const submittedAt = Date.now()
+    const oldestAllowed = submittedAt - (await getWindowMs())
+    const recent = readAll().filter((entry) => entry.submittedAt > oldestAllowed)
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...recent, { ...order, submittedAt }]))
+    } catch {
+      return
+    }
+  },
+}
+import type { TradeRecord } from '../types/TradeRecord'
+import type { TradeRecordInput } from '../types/TradeRecordInput'
+import { request } from '@/shared/api/apiClient'
+import { createHubConnection } from '@/shared/api/hubConnection'
+
+const TRADES_URL = '/api/trade'
+const TRADES_HUB_URL = '/hubs/trades'
+const TRADE_ADDED = 'TradeAdded'
+
+export const tradeDataService = {
+  async getTrades(signal?: AbortSignal): Promise<TradeRecord[]> {
+    const response = await request(TRADES_URL, 'Failed to load trades', { signal })
+    return response.json()
+  },
+
+  createConnection(onTradeAdded: (trade: TradeRecord) => void) {
+    return createHubConnection(TRADES_HUB_URL, TRADE_ADDED, onTradeAdded)
+  },
+
+  async getRejectionReason(symbol: string, side: string, quantity: number): Promise<string> {
+    const query = new URLSearchParams({ symbol, side, quantity: String(quantity) })
+    const response = await request(`${TRADES_URL}/rejection-reason?${query}`, 'Failed to check trade')
+    return response.text()
+  },
+
+  async submitTrade(trade: TradeRecordInput): Promise<void> {
+    await request(TRADES_URL, 'Failed to submit trade', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(trade),
+    })
+  },
+}
+import { defineStore } from 'pinia'
+import { computed, shallowRef } from 'vue'
+import { tradeDataService } from '../services/tradeDataService'
+import type { TradeRecord } from '../types/TradeRecord'
+import { createLiveFeed } from '@/shared/live-feed/liveFeed'
+
+function newestFirst(a: TradeRecord, b: TradeRecord) {
+  if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? 1 : -1
+  return b.id - a.id
+}
+
+export const useTradeStore = defineStore('trades', () => {
+  const tradesById = shallowRef(new Map<number, TradeRecord>())
+  const trades = computed(() => [...tradesById.value.values()].sort(newestFirst))
+
+  const feed = createLiveFeed<TradeRecord, TradeRecord>({
+    name: 'trades',
+    createConnection: (onUpdate) => tradeDataService.createConnection(onUpdate),
+    load: () => tradeDataService.getTrades(),
+    applyLoaded(items) {
+      tradesById.value = new Map(items.map((trade) => [trade.id, trade]))
+    },
+    applyUpdate(trade) {
+      tradesById.value = new Map(tradesById.value).set(trade.id, trade)
+    },
+  })
+
+  return { trades, ...feed }
+})
+
+if (import.meta.hot) {
+  import.meta.hot.accept(() => window.location.reload())
+}
+// Mirrors api/TradeBlotter.Api/Models/TradeRecord.cs as serialized to JSON.
+export interface TradeRecord {
+  id: number
+  symbol: string
+  side: string
+  quantity: number
+  price: number
+  timestamp: string // ISO 8601
+}
+import type { TradeRecord } from './TradeRecord'
+
+export type TradeRecordInput = Omit<TradeRecord, 'id' | 'timestamp'>
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
+import { tradeDataService } from '../services/tradeDataService'
+import { recentOrderCache, type RecentOrder } from '../services/recentOrderCache'
+import { usePositionStore } from '@/features/positions'
+import { dismissError, showError } from '@/shared/toast/errorToast'
+import { useToastHost } from '@/shared/toast/toastHost'
+import type { TradeRecordInput } from '../types/TradeRecordInput'
+import DuplicateOrderModal from './DuplicateOrderModal.vue'
+import SymbolInput from './SymbolInput.vue'
+
+const emit = defineEmits<{ close: []; submitted: [] }>()
+
+const SUBMIT_ERROR = 'submit-trade'
+const CHECK_ERROR = 'check-trade'
+
+const dialog = useTemplateRef('dialog')
+useToastHost(dialog)
+const form = reactive({
+  symbol: '',
+  side: 'BUY',
+  quantity: '',
+  price: '',
+})
+const submitting = ref(false)
+
+const positionStore = usePositionStore()
+const currentPosition = computed(() => {
+  if (positionStore.loading) return '…'
+  if (positionStore.error) return 'unavailable'
+  const symbol = form.symbol.trim().toUpperCase()
+  const position = positionStore.positions.find((position) => position.symbol.toUpperCase() === symbol)
+  return (position?.currentNetPosition ?? 0).toLocaleString()
+})
+
+const pendingOrder = ref<{ order: TradeRecordInput; duplicate: RecentOrder } | null>(null)
+
+const CHECK_DELAY_MS = 300
+const RECHECK_DELAY_MS = 3000
+const rejectionReason = ref('')
+let checkTimer: ReturnType<typeof setTimeout> | undefined
+let latestCheck = 0
+
+function scheduleCheck(delay: number) {
+  clearTimeout(checkTimer)
+  checkTimer = setTimeout(checkTrade, delay)
+}
+
+async function checkTrade() {
+  const symbol = form.symbol.trim().toUpperCase()
+  if (!symbol || !form.quantity) return
+
+  const currentCheck = ++latestCheck
+  let reason = ''
+  try {
+    reason = await tradeDataService.getRejectionReason(symbol, form.side, Number(form.quantity))
+    if (currentCheck !== latestCheck) return
+    dismissError(CHECK_ERROR)
+  } catch (e) {
+    if (currentCheck !== latestCheck) return
+    showError(e, { key: CHECK_ERROR, title: 'Failed to check trade' })
+  }
+
+  rejectionReason.value = reason
+  if (reason) scheduleCheck(RECHECK_DELAY_MS)
+}
+
+watch(
+  () => [form.symbol, form.side, form.quantity],
+  () => {
+    latestCheck++
+    rejectionReason.value = ''
+    scheduleCheck(CHECK_DELAY_MS)
+  },
+)
+
+onMounted(() => {
+  dialog.value?.showModal()
+  positionStore.open()
+})
+onBeforeUnmount(() => {
+  latestCheck++
+  clearTimeout(checkTimer)
+  positionStore.disconnect()
+})
+
+// What may be typed so far. The pattern attributes below check the finished value.
+const allowed = {
+  quantity: /^\d*$/, // digits only
+  price: /^\d*(\.\d{0,2})?$/, // digits, with up to 2 decimal places
+}
+
+// Accepts the keystroke or paste if it is allowed, otherwise puts the old value back.
+function restrict(event: Event, field: keyof typeof allowed) {
+  const input = event.target as HTMLInputElement
+  if (allowed[field].test(input.value)) {
+    form[field] = input.value
+    return
+  }
+  const caret = (input.selectionStart ?? 0) - (input.value.length - form[field].length)
+  input.value = form[field]
+  input.setSelectionRange(caret, caret)
+}
+
+// Runs only when the browser's form validation passes.
+async function submit() {
+  if (submitting.value) return
+  submitting.value = true
+  const order = {
+    symbol: form.symbol.trim().toUpperCase(),
+    side: form.side,
+    quantity: Number(form.quantity),
+    price: Number(form.price),
+  }
+  const duplicate = await recentOrderCache.findDuplicate(order)
+  if (duplicate) {
+    pendingOrder.value = { order, duplicate }
+    submitting.value = false
+    return
+  }
+  await send(order)
+}
+
+async function confirmDuplicate() {
+  const order = pendingOrder.value?.order
+  pendingOrder.value = null
+  if (order) await send(order)
+}
+
+async function send(order: TradeRecordInput) {
+  submitting.value = true
+  dismissError(SUBMIT_ERROR)
+  try {
+    await tradeDataService.submitTrade(order)
+    await recentOrderCache.add(order)
+    emit('submitted')
+  } catch (e) {
+    showError(e, { key: SUBMIT_ERROR, title: 'Failed to submit trade' })
+  } finally {
+    submitting.value = false
+  }
+}
+</script>
+
+<template>
+  <!-- @cancel is the Escape key -->
+  <dialog ref="dialog" class="modal" @cancel.prevent="emit('close')">
+    <form @submit.prevent="submit">
+      <header>
+        <h2>New trade</h2>
+        <span class="current-position">Current position: {{ currentPosition }}</span>
+      </header>
+
+      <SymbolInput v-model="form.symbol" :positions="positionStore.positions" />
+      <label>
+        Side
+        <select v-model="form.side">
+          <option>BUY</option>
+          <option>SELL</option>
+        </select>
+      </label>
+      <label>
+        Quantity
+        <input
+          :value="form.quantity"
+          inputmode="numeric"
+          required
+          pattern="(?=.*[1-9])[0-9]+"
+          title="A whole number greater than 0"
+          maxlength="9"
+          autocomplete="off"
+          placeholder="e.g. 100"
+          @input="restrict($event, 'quantity')"
+        />
+      </label>
+      <label>
+        Price
+        <input
+          :value="form.price"
+          inputmode="decimal"
+          required
+          pattern="(?=.*[1-9])([0-9]+\.?[0-9]{0,2}|\.[0-9]{1,2})"
+          title="A price greater than 0, with up to 2 decimal places"
+          autocomplete="off"
+          placeholder="e.g. 189.50"
+          @input="restrict($event, 'price')"
+        />
+      </label>
+
+      <p v-if="rejectionReason" class="rejection" role="status">{{ rejectionReason }}</p>
+
+      <div class="actions">
+        <button type="submit" class="submit" :disabled="submitting || !!rejectionReason">Submit</button>
+        <button type="button" class="cancel" @click="emit('close')">Cancel</button>
+      </div>
+    </form>
+    <DuplicateOrderModal
+      v-if="pendingOrder"
+      :order="pendingOrder.duplicate"
+      @confirm="confirmDuplicate"
+      @cancel="emit('close')"
+    />
+  </dialog>
+</template>
+
+<style scoped>
+.modal {
+  width: 320px;
+  padding: 20px;
+  color: #e6edfb;
+  background: #0b1a3a;
+  border: 1px solid #2f4a7c;
+  border-radius: 8px;
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16px;
+}
+
+.current-position {
+  font-size: 13px;
+  color: #c3d4f7;
+}
+
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+input,
+select {
+  padding: 8px;
+  font: inherit;
+  color: inherit;
+  background: #132752;
+  border: 1px solid #2f4a7c;
+  border-radius: 4px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button {
+  padding: 8px 16px;
+  font: inherit;
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.rejection {
+  margin: 0;
+  font-size: 14px;
+  color: #f87171;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.submit {
+  background: #15803d;
+}
+
+.cancel {
+  background: #b91c1c;
+}
+</style>
+<script setup lang="ts">
+import { onMounted, useTemplateRef } from 'vue'
+import type { RecentOrder } from '../services/recentOrderCache'
+import { useToastHost } from '@/shared/toast/toastHost'
+
+defineProps<{ order: RecentOrder }>()
+const emit = defineEmits<{ confirm: []; cancel: [] }>()
+
+const dialog = useTemplateRef('dialog')
+useToastHost(dialog)
+
+onMounted(() => dialog.value?.showModal())
+
+function formatPrice(price: number) {
+  return price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+}
+</script>
+
+<template>
+  <dialog ref="dialog" class="modal" aria-labelledby="duplicate-title" @cancel.prevent="emit('cancel')">
+    <h2 id="duplicate-title" tabindex="-1" autofocus>Submit this order again?</h2>
+    <p>
+      <strong>{{ order.side }} {{ order.quantity.toLocaleString() }} {{ order.symbol }}</strong>
+      was just submitted at {{ new Date(order.submittedAt).toLocaleTimeString() }} for
+      {{ formatPrice(order.price) }}.
+    </p>
+    <p>Are you sure you want to submit it?</p>
+    <div class="actions">
+      <button type="button" class="ok" @click="emit('confirm')">OK</button>
+      <button type="button" class="cancel" @click="emit('cancel')">Cancel</button>
+    </div>
+  </dialog>
+</template>
+
+<style scoped>
+.modal {
+  width: 300px;
+  padding: 20px;
+  color: #e6edfb;
+  background: #132752;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  outline: none;
+}
+
+p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button {
+  padding: 8px 16px;
+  font: inherit;
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ok {
+  background: #15803d;
+}
+
+.cancel {
+  background: #b91c1c;
+}
+</style>
+<script setup lang="ts">
+import { computed, ref, useId } from 'vue'
+import type { Position } from '@/features/positions'
+
+const MAX_SUGGESTIONS = 7
+
+const symbol = defineModel<string>({ required: true })
+const props = defineProps<{ positions: Position[] }>()
+
+const id = useId()
+const open = ref(false)
+const activeIndex = ref(-1)
+
+const suggestions = computed(() => {
+  const text = symbol.value.trim().toUpperCase()
+  return props.positions
+    .filter((position) => position.symbol.toUpperCase().includes(text))
+    .sort((a, b) => Math.abs(b.currentNetPosition) - Math.abs(a.currentNetPosition))
+    .slice(0, MAX_SUGGESTIONS)
+    .map((position) => position.symbol)
+})
+const showList = computed(() => open.value && suggestions.value.length > 0)
+
+function openList() {
+  open.value = true
+  activeIndex.value = -1
+}
+
+function select(suggestion: string) {
+  symbol.value = suggestion
+  open.value = false
+}
+
+function move(step: number) {
+  if (!showList.value) {
+    openList()
+    return
+  }
+  const count = suggestions.value.length
+  activeIndex.value = activeIndex.value < 0 && step < 0 ? count - 1 : (activeIndex.value + step + count) % count
+}
+
+function onEnter(event: KeyboardEvent) {
+  const suggestion = suggestions.value[activeIndex.value]
+  if (!showList.value || !suggestion) return
+  event.preventDefault()
+  select(suggestion)
+}
+
+function onEscape(event: KeyboardEvent) {
+  if (!showList.value) return
+  event.preventDefault()
+  open.value = false
+}
+</script>
+
+<template>
+  <div class="field">
+    <label :for="id">Symbol</label>
+    <input
+      :id="id"
+      v-model="symbol"
+      required
+      pattern=".*\S.*"
+      autocomplete="off"
+      placeholder="e.g. AAPL"
+      role="combobox"
+      aria-autocomplete="list"
+      :aria-expanded="showList"
+      :aria-controls="`${id}-list`"
+      :aria-activedescendant="showList && activeIndex >= 0 ? `${id}-${activeIndex}` : undefined"
+      @input="openList"
+      @click="openList"
+      @blur="open = false"
+      @keydown.down.prevent="move(1)"
+      @keydown.up.prevent="move(-1)"
+      @keydown.enter="onEnter"
+      @keydown.esc="onEscape"
+    />
+    <ul v-if="showList" :id="`${id}-list`" class="suggestions" role="listbox">
+      <li
+        v-for="(suggestion, index) in suggestions"
+        :id="`${id}-${index}`"
+        :key="suggestion"
+        role="option"
+        :aria-selected="index === activeIndex"
+        :class="{ active: index === activeIndex }"
+        @mousedown.prevent="select(suggestion)"
+        @mousemove="activeIndex = index"
+      >
+        {{ suggestion }}
+      </li>
+    </ul>
+  </div>
+</template>
+
+<style scoped>
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+input {
+  padding: 8px;
+  font: inherit;
+  color: inherit;
+  background: #132752;
+  border: 1px solid #2f4a7c;
+  border-radius: 4px;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #1e3a6e;
+  border: 1px solid #2f4a7c;
+  border-radius: 4px;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+}
+
+li {
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+li.active {
+  background: #2d60b5;
+}
+</style>
+import { defineStore } from 'pinia'
+import { computed, shallowRef } from 'vue'
+import { positionDataService } from '../services/positionDataService'
+import type { Position } from '../types/Position'
+import { createLiveFeed } from '@/shared/live-feed/liveFeed'
+
+interface PositionUpdate {
+  position: Position
+  side: string
+}
+
+export const usePositionStore = defineStore('positions', () => {
+  const positionsBySymbol = shallowRef(new Map<string, Position>())
+  const positions = computed(() => [...positionsBySymbol.value.values()])
+  const sidesToFlash = new Map<string, string>()
+
+  const feed = createLiveFeed<Position, PositionUpdate>({
+    name: 'positions',
+    createConnection: (onUpdate) => positionDataService.createConnection((position, side) => onUpdate({ position, side })),
+    load: () => positionDataService.getPositions(),
+    applyLoaded(items) {
+      sidesToFlash.clear()
+      positionsBySymbol.value = new Map(items.map((position) => [position.symbol, position]))
+    },
+    applyUpdate({ position, side }) {
+      sidesToFlash.set(position.symbol, side)
+      positionsBySymbol.value = new Map(positionsBySymbol.value).set(position.symbol, position)
+    },
+  })
+
+  function takeSidesToFlash() {
+    const sides = [...sidesToFlash]
+    sidesToFlash.clear()
+    return sides
+  }
+
+  return { positions, takeSidesToFlash, ...feed }
+})
+
+if (import.meta.hot) {
+  import.meta.hot.accept(() => window.location.reload())
+}
+import { HubConnectionState, type HubConnection } from '@microsoft/signalr'
+import { ref } from 'vue'
+import { configurationDataService } from '../api/configurationDataService'
+import { dismissError, showError } from '../toast/errorToast'
+
+export type ConnectionStatus = 'off' | 'connecting' | 'connected' | 'reconnecting'
+
+interface LiveFeedOptions<TItem, TUpdate> {
+  name: string
+  createConnection: (onUpdate: (update: TUpdate) => void) => HubConnection
+  load: () => Promise<TItem[]>
+  applyLoaded: (items: TItem[]) => void
+  applyUpdate: (update: TUpdate) => void
+}
+
+const RECONNECT_SECONDS_KEY = 'WebSocketReconnectSeconds'
+const DEFAULT_RECONNECT_SECONDS = 5
+
+export function createLiveFeed<TItem, TUpdate>(options: LiveFeedOptions<TItem, TUpdate>) {
+  const status = ref<ConnectionStatus>('off')
+  const loading = ref(true)
+  const error = ref('')
+
+  let connection: HubConnection | null = null
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+  let reconnectSeconds: number | null = null
+  let bufferedUpdates: TUpdate[] | null = null
+  let session = 0
+
+  const toastKey = `live-feed-${options.name}`
+  let reportedError = ''
+
+  // Reconnecting retries every few seconds, so only show a toast when the error changes.
+  // That way a dismissed toast does not keep coming back.
+  function report(e: unknown, title: string) {
+    const message = e instanceof Error ? e.message : String(e)
+    if (message === reportedError) return
+    reportedError = message
+    showError(e, { key: toastKey, title })
+  }
+
+  function clearReport() {
+    reportedError = ''
+    dismissError(toastKey)
+  }
+
+  function receive(update: TUpdate) {
+    if (bufferedUpdates) {
+      bufferedUpdates.push(update)
+      return
+    }
+    options.applyUpdate(update)
+  }
+
+  async function load(currentSession: number) {
+    try {
+      const items = await options.load()
+      if (currentSession !== session) return false
+
+      options.applyLoaded(items)
+      bufferedUpdates?.forEach(options.applyUpdate)
+      error.value = ''
+      return true
+    } catch (e) {
+      if (currentSession === session) {
+        error.value = e instanceof Error ? e.message : 'Failed to load'
+        report(e, `Failed to load ${options.name}`)
+      }
+      return false
+    } finally {
+      if (currentSession === session) {
+        bufferedUpdates = null
+        loading.value = false
+      }
+    }
+  }
+
+  async function loadReconnectSeconds() {
+    if (reconnectSeconds !== null) return
+    try {
+      const seconds = Number(await configurationDataService.getValue(RECONNECT_SECONDS_KEY))
+      reconnectSeconds = seconds > 0 ? seconds : DEFAULT_RECONNECT_SECONDS
+    } catch {
+      reconnectSeconds = null
+    }
+  }
+
+  function scheduleReconnect() {
+    status.value = 'reconnecting'
+    clearTimeout(reconnectTimer)
+    reconnectTimer = setTimeout(connect, (reconnectSeconds ?? DEFAULT_RECONNECT_SECONDS) * 1000)
+  }
+
+  async function connect() {
+    const currentSession = ++session
+    bufferedUpdates = []
+
+    const hub = options.createConnection((update) => {
+      if (currentSession === session) receive(update)
+    })
+    connection = hub
+    hub.onclose(() => {
+      if (currentSession === session) scheduleReconnect()
+    })
+
+    let startError: unknown
+    const started = await hub.start().then(
+      () => true,
+      (e) => {
+        startError = e
+        return false
+      },
+    )
+    if (currentSession !== session) return
+
+    const [loaded] = await Promise.all([load(currentSession), loadReconnectSeconds()])
+    if (currentSession !== session) return
+
+    if (started && loaded && hub.state === HubConnectionState.Connected) {
+      status.value = 'connected'
+      clearReport()
+      return
+    }
+    // A failed load has already been reported.
+    if (loaded && !started) report(startError, `Live updates for ${options.name} are unavailable`)
+    scheduleReconnect()
+    await hub.stop()
+  }
+
+  async function disconnect() {
+    session++
+    clearTimeout(reconnectTimer)
+    bufferedUpdates = null
+    status.value = 'off'
+    clearReport()
+    const hub = connection
+    connection = null
+    await hub?.stop()
+  }
+
+  async function open() {
+    status.value = 'connecting'
+    await connect()
+  }
+
+  return { status, loading, error, open, disconnect }
+}
+// title says what failed, message says why, details is the full response for the expanded toast.
+export class ApiError extends Error {
+  readonly title: string
+  readonly details: string
+
+  constructor(title: string, message: string, details: string) {
+    super(message)
+    this.title = title
+    this.details = details
+  }
+}
+
+const UNREACHABLE = 'Could not reach the API. Check that the backend is running.'
+
+// The API sends { message }. ASP.NET validation errors send { title, errors } instead.
+function readMessage(body: string): string | undefined {
+  try {
+    const json = JSON.parse(body)
+    const validationErrors = Object.values(json.errors ?? {}).flat().join(' ')
+    return json.message || validationErrors || json.title
+  } catch {
+    return undefined
+  }
+}
+
+// Every API call goes through here, so every failure carries the API's own explanation.
+export async function request(url: string, failureTitle: string, init?: RequestInit): Promise<Response> {
+  const call = `${init?.method ?? 'GET'} ${url}`
+
+  let response: Response
+  try {
+    response = await fetch(url, init)
+  } catch (e) {
+    throw new ApiError(failureTitle, UNREACHABLE, `${call}\n\n${e instanceof Error ? (e.stack ?? e.message) : e}`)
+  }
+  if (response.ok) return response
+
+  const status = `HTTP ${response.status} ${response.statusText}`.trim()
+  const body = await response.text()
+  // 502 to 504, or an error with no body, comes from the proxy rather than the API.
+  const unreachable = !body || (response.status >= 502 && response.status <= 504)
+  const message = readMessage(body) ?? (unreachable ? UNREACHABLE : `The API returned an error (${status}).`)
+  throw new ApiError(failureTitle, message, `${call}\n${status}\n\n${body || '(empty response)'}`)
+}
+import { HttpTransportType, HubConnectionBuilder, type HubConnection } from '@microsoft/signalr'
+
+export function createHubConnection<T extends unknown[]>(
+  url: string,
+  eventName: string,
+  onEvent: (...args: T) => void,
+): HubConnection {
+  const connection = new HubConnectionBuilder().withUrl(url, { transport: HttpTransportType.WebSockets }).build()
+  connection.on(eventName, (...args) => onEvent(...(args as T)))
+  return connection
+}
+
+CLAUDE:
+From reading the code, the biggest risks are in trade entry. I haven't written or run any of these tests. ⚠️ marks tests I expect to **fail today**.
+
+## Critical
+
+**Race conditions** (`TradeService.AddTradeAsync`)
+1. You hold 100 shares and two sells of 100 arrive together: exactly one is accepted. The fake repository needs a delay on save so the calls really overlap.
+2. The same test with `AAPL` and `aapl`, which should share a lock.
+3. A save that throws releases the lock, so the next trade for that symbol still goes through.
+4. A slow `AAPL` trade doesn't block an `NVDA` trade.
+
+The lock lives in the API's memory, so it won't protect you if you run two API instances or insert directly into the database.
+
+**Calculations** (`PositionService`)
+
+| Trades | Expected position and average cost |
+|---|---|
+| Buy 100 @ 10, buy 50 @ 13 | 150 @ 11 |
+| Buy 100 @ 150, sell 20 @ 250 | 80 @ 150 |
+| Buy 100 @ 10, sell 100 @ 12 | 0 @ 0 |
+| Then buy 10 @ 20 | 10 @ 20 |
+| Buy 1 @ 10, buy 2 @ 11 | 3 @ 10.6667 |
+| Buy 100 @ 10, sell 150 @ 12 (data inserted directly) | -50 @ 12 |
+
+**Validation**
+
+5. ⚠️ A price of zero or below is rejected. The API checks only side and quantity.
+6. ⚠️ `"AAPL "` and `aapl` are saved as `AAPL`. The API doesn't trim or uppercase, so a trailing space can create a second position.
+7. ⚠️ A price with more than 4 decimals is rejected. Today the database value loses the extra digits, while the live update still shows them.
+8. A very large quantity is rejected, or at least doesn't overflow the position total. There is no upper limit in the API.
+
+**Duplicate trades**
+
+9. ⚠️ The same request sent twice, such as a retry after a timeout, saves one trade. The API has no duplicate protection, so this needs a request ID first.
+
+The duplicate warning exists only in the browser, so another browser or a direct API call skips it.
+
+## Simple
+
+- **Sell limits:** selling exactly what you hold is accepted, one share more is rejected, and selling with no position is rejected.
+- **Input:** a quantity of 0 or -1 is rejected, as is a side of `HOLD`.
+- **Publish failure:** if SignalR throws after the save, the trade still reports success, so the user doesn't submit it again.
+- **Ordering:** trades come back newest first, with `Id` breaking ties.
+- **Repository:** the insert passes the right parameters and returns the new `Id`.
+- **Duplicate warning (UI):** it appears inside the time window but not after it, `0` turns it off, and corrupt `localStorage` doesn't crash it.
+- **Live feed (UI):** an update that arrives during the initial load isn't lost, and the same trade ID doesn't appear twice.
+
+## Where to start
+
+Start with tests 1 and 5, the calculation table and the sell limits. They need only a fake repository and a fake SignalR hub, with no database.
+
+The UI tests need a test runner such as Vitest, which isn't installed. Timestamp tests would also be easier if `TradeService` took a `TimeProvider` instead of reading `DateTime.UtcNow`.
+
+Want me to write that first batch in `TradeBlotter.Tests`?
+
+USER:
+So that's one more thing we need to add. If a user types AAPL, I want you to autocorrect that to Apple on the UI after they're finished typing. But even then, I want you in the backend to convert everything to uppercase.
+
+CLAUDE:
+I'm reading "Apple" as "AAPL": typing `aapl` should turn into `AAPL` once you leave the field. I'll add that in the UI, and trim and uppercase in the API.
+
+TOOL CALL (Read):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Services\\TradeService.cs"
+}
+
+TOOL RESULT:
+1	using System.Collections.Concurrent;
+2	using Microsoft.AspNetCore.SignalR;
+3	using TradeBlotter.Api.Constants;
+4	using TradeBlotter.Api.Hubs;
+5	using TradeBlotter.Api.Interfaces;
+6	using TradeBlotter.Api.Models;
+7	
+8	namespace TradeBlotter.Api.Services;
+9	
+10	public class TradeService : ITradeService
+11	{
+12	    private static readonly ConcurrentDictionary<string, SemaphoreSlim> SymbolLocks = new(StringComparer.OrdinalIgnoreCase);
+13	
+14	    private static readonly TimeZoneInfo EasternTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+15	
+16	    private readonly ITradeRepository _tradeRepository;
+17	    private readonly IPositionService _positionService;
+18	    private readonly IHubContext<TradeHub> _hubContext;
+19	    private readonly ILogger<TradeService> _logger;
+20	
+21	    public TradeService(
+22	        ITradeRepository tradeRepository,
+23	        IPositionService positionService,
+24	        IHubContext<TradeHub> hubContext,
+25	        ILogger<TradeService> logger)
+26	    {
+27	        _tradeRepository = tradeRepository;
+28	        _positionService = positionService;
+29	        _hubContext = hubContext;
+30	        _logger = logger;
+31	    }
+32	
+33	    public async Task<IList<TradeRecord>> GetTradesAsync()
+34	    {
+35	        var trades = await _tradeRepository.GetAllTradesAsync();
+36	        var newestFirst = trades.Reverse().ToList();
+37	
+38	        return newestFirst;
+39	    }
+40	
+41	    public async Task<string?> GetRejectionReasonAsync(string symbol, string side, long quantity)
+42	    {
+43	        var isSell = string.Equals(side, Side.SELL, StringComparison.OrdinalIgnoreCase);
+44	
+45	        if (!isSell && !string.Equals(side, Side.BUY, StringComparison.OrdinalIgnoreCase))
+46	        {
+47	            return $"Side must be {Side.BUY} or {Side.SELL}.";
+48	        }
+49	
+50	        if (quantity <= 0)
+51	        {
+52	            return "Quantity must be greater than 0.";
+53	        }
+54	
+55	        if (!isSell)
+56	        {
+57	            return null;
+58	        }
+59	
+60	        var position = await _positionService.GetPositionAsync(symbol);
+61	        var available = Math.Max(0, position?.CurrentNetPosition ?? 0);
+62	
+63	        var rejectionReason = quantity > available
+64	            ? $"Cannot sell {quantity} {symbol}. Available position: {available}."
+65	            : null;
+66	
+67	        return rejectionReason;
+68	    }
+69	
+70	    public async Task<string?> AddTradeAsync(TradeRecordInput input)
+71	    {
+72	        var symbolLock = SymbolLocks.GetOrAdd(input.Symbol, _ => new SemaphoreSlim(1, 1));
+73	        await symbolLock.WaitAsync();
+74	
+75	        try
+76	        {
+77	            var rejectionReason = await GetRejectionReasonAsync(input.Symbol, input.Side, input.Quantity);
+78	
+79	            if (rejectionReason is not null)
+80	            {
+81	                return rejectionReason;
+82	            }
+83	
+84	            var trade = new TradeRecord
+85	            {
+86	                Symbol = input.Symbol,
+87	                Side = input.Side,
+88	                Quantity = input.Quantity,
+89	                Price = input.Price,
+90	                Timestamp = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, EasternTimeZone)
+91	            };
+92	
+93	            trade.Id = await _tradeRepository.SaveTradeAsync(trade);
+94	            await PublishTradeAsync(trade);
+95	            await _positionService.PublishPositionUpdateAsync(trade.Symbol, trade.Side);
+96	
+97	            return null;
+98	        }
+99	        finally
+100	        {
+101	            symbolLock.Release();
+102	        }
+103	    }
+104	
+105	    private async Task PublishTradeAsync(TradeRecord trade)
+106	    {
+107	        try
+108	        {
+109	            await _hubContext.Clients.All.SendAsync(HubEvents.TRADE_ADDED, trade);
+110	        }
+111	        catch (Exception ex)
+112	        {
+113	            _logger.LogError(ex, "Trade {Id} was saved, but was not published", trade.Id);
+114	        }
+115	    }
+116	}
+117
+
+TOOL CALL (Read):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\ui\\src\\features\\trades\\components\\SymbolInput.vue",
+  "limit": 80
+}
+
+TOOL RESULT:
+1	<script setup lang="ts">
+2	import { computed, ref, useId } from 'vue'
+3	import type { Position } from '@/features/positions'
+4	
+5	const MAX_SUGGESTIONS = 7
+6	
+7	const symbol = defineModel<string>({ required: true })
+8	const props = defineProps<{ positions: Position[] }>()
+9	
+10	const id = useId()
+11	const open = ref(false)
+12	const activeIndex = ref(-1)
+13	
+14	const suggestions = computed(() => {
+15	  const text = symbol.value.trim().toUpperCase()
+16	  return props.positions
+17	    .filter((position) => position.symbol.toUpperCase().includes(text))
+18	    .sort((a, b) => Math.abs(b.currentNetPosition) - Math.abs(a.currentNetPosition))
+19	    .slice(0, MAX_SUGGESTIONS)
+20	    .map((position) => position.symbol)
+21	})
+22	const showList = computed(() => open.value && suggestions.value.length > 0)
+23	
+24	function openList() {
+25	  open.value = true
+26	  activeIndex.value = -1
+27	}
+28	
+29	function select(suggestion: string) {
+30	  symbol.value = suggestion
+31	  open.value = false
+32	}
+33	
+34	function move(step: number) {
+35	  if (!showList.value) {
+36	    openList()
+37	    return
+38	  }
+39	  const count = suggestions.value.length
+40	  activeIndex.value = activeIndex.value < 0 && step < 0 ? count - 1 : (activeIndex.value + step + count) % count
+41	}
+42	
+43	function onEnter(event: KeyboardEvent) {
+44	  const suggestion = suggestions.value[activeIndex.value]
+45	  if (!showList.value || !suggestion) return
+46	  event.preventDefault()
+47	  select(suggestion)
+48	}
+49	
+50	function onEscape(event: KeyboardEvent) {
+51	  if (!showList.value) return
+52	  event.preventDefault()
+53	  open.value = false
+54	}
+55	</script>
+56	
+57	<template>
+58	  <div class="field">
+59	    <label :for="id">Symbol</label>
+60	    <input
+61	      :id="id"
+62	      v-model="symbol"
+63	      required
+64	      pattern=".*\S.*"
+65	      autocomplete="off"
+66	      placeholder="e.g. AAPL"
+67	      role="combobox"
+68	      aria-autocomplete="list"
+69	      :aria-expanded="showList"
+70	      :aria-controls="`${id}-list`"
+71	      :aria-activedescendant="showList && activeIndex >= 0 ? `${id}-${activeIndex}` : undefined"
+72	      @input="openList"
+73	      @click="openList"
+74	      @blur="open = false"
+75	      @keydown.down.prevent="move(1)"
+76	      @keydown.up.prevent="move(-1)"
+77	      @keydown.enter="onEnter"
+78	      @keydown.esc="onEscape"
+79	    />
+80	    <ul v-if="showList" :id="`${id}-list`" class="suggestions" role="listbox">
+
+TOOL CALL (Edit):
+{
+  "replace_all": false,
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\ui\\src\\features\\trades\\components\\SymbolInput.vue",
+  "old_string": "      @blur=\"open = false\"",
+  "new_string": "      @blur=\"finish\""
+}
+
+TOOL CALL (Edit):
+{
+  "replace_all": false,
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\ui\\src\\features\\trades\\components\\SymbolInput.vue",
+  "old_string": "function move(step: number) {",
+  "new_string": "function finish() {
+  symbol.value = symbol.value.trim().toUpperCase()
+  open.value = false
+}
+
+function move(step: number) {"
+}
+
+TOOL CALL (Edit):
+{
+  "replace_all": false,
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Services\\TradeService.cs",
+  "old_string": "    {
+        var symbolLock = SymbolLocks.GetOrAdd(",
+  "new_string": "    {
+        input.Symbol = Normalize(input.Symbol);
+        input.Side = Normalize(input.Side);
+
+        var symbolLock = SymbolLocks.GetOrAdd("
+}
+
+TOOL CALL (Edit):
+{
+  "replace_all": false,
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Services\\TradeService.cs",
+  "old_string": "    {
+        var isSell = ",
+  "new_string": "    {
+        symbol = Normalize(symbol);
+        side = Normalize(side);
+
+        var isSell ="
+}
+
+TOOL CALL (Edit):
+{
+  "replace_all": false,
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Services\\TradeService.cs",
+  "old_string": "    private async Task PublishTradeAsync(",
+  "new_string": "    private static string Normalize(string value) => value.Trim().ToUpperInvariant();
+
+    private async Task PublishTradeAsync("
+}
+
+TOOL RESULT:
+The file c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\ui\src\features\trades\components\SymbolInput.vue has been updated successfully.
+
+TOOL RESULT:
+The file c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\ui\src\features\trades\components\SymbolInput.vue has been updated successfully.
+
+You may not have seen this part of the file. Its first lines and the lines around your edit:
+1	<script setup lang="ts">
+2	import { computed, ref, useId } from 'vue'
+3	import type { Position } from '@/features/positions'
+...
+31	  open.value = false
+32	}
+33	
+[your edit]
+39	function move(step: number) {
+40	  if (!showList.value) {
+41	    openList()
+
+TOOL RESULT:
+The file c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\Services\TradeService.cs has been updated successfully. (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+The file c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\Services\TradeService.cs has been updated successfully. (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+The file c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\Services\TradeService.cs has been updated successfully. (file state is current in your context — no need to Read it back)
+
+USER:
+And yes, proceed with the batch of tests.
+
+TOOL CALL (Write):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Tests\\Fakes.cs",
+  "content": "using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging.Abstractions;
+using TradeBlotter.Api.Hubs;
+using TradeBlotter.Api.Interfaces;
+using TradeBlotter.Api.Models;
+using TradeBlotter.Api.Services;
+
+namespace TradeBlotter.Tests;
+
+internal sealed class FakeTradeRepository : ITradeRepository
+{
+    private readonly List<TradeRecord> _trades = [];
+
+    public TimeSpan SaveDelay { get; init; }
+
+    public IList<TradeRecord> Saved
+    {
+        get
+        {
+            lock (_trades)
+            {
+                return _trades.ToList();
+            }
+        }
+    }
+
+    public void Seed(string symbol, string side, long quantity, decimal price)
+    {
+        Add(new TradeRecord
+        {
+            Symbol = symbol,
+            Side = side,
+            Quantity = quantity,
+            Price = price,
+            Timestamp = new DateTime(2026, 12, 17, 10, 0, 0)
+        });
+    }
+
+    public Task<IList<TradeRecord>> GetAllTradesAsync() => Task.FromResult(Saved);
+
+    public Task<IList<TradeRecord>> GetTradesAsync(string symbol)
+    {
+        IList<TradeRecord> trades = Saved
+            .Where(trade => string.Equals(trade.Symbol, symbol, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        return Task.FromResult(trades);
+    }
+
+    public async Task<int> SaveTradeAsync(TradeRecord trade)
+    {
+        await Task.Delay(SaveDelay);
+
+        return Add(trade);
+    }
+
+    private int Add(TradeRecord trade)
+    {
+        lock (_trades)
+        {
+            _trades.Add(trade);
+
+            return _trades.Count;
+        }
+    }
+}
+
+internal sealed class FakeHubContext<THub> : IHubContext<THub>, IHubClients, IClientProxy
+    where THub : Hub
+{
+    public IHubClients Clients => this;
+
+    public IGroupManager Groups => throw new NotSupportedException();
+
+    public IClientProxy All => this;
+
+    public Task SendCoreAsync(string method, object?[] args, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
+    public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => throw new NotSupportedException();
+
+    public IClientProxy Client(string connectionId) => throw new NotSupportedException();
+
+    IClientProxy IHubClients<IClientProxy>.Clients(IReadOnlyList<string> connectionIds) => throw new NotSupportedException();
+
+    public IClientProxy Group(string groupName) => throw new NotSupportedException();
+
+    public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) =>
+        throw new NotSupportedException();
+
+    IClientProxy IHubClients<IClientProxy>.Groups(IReadOnlyList<string> groupNames) => throw new NotSupportedException();
+
+    public IClientProxy User(string userId) => throw new NotSupportedException();
+
+    public IClientProxy Users(IReadOnlyList<string> userIds) => throw new NotSupportedException();
+}
+
+internal static class TestServices
+{
+    public static PositionService CreatePositionService(ITradeRepository repository) =>
+        new(repository, new FakeHubContext<PositionHub>(), NullLogger<PositionService>.Instance);
+
+    public static TradeService CreateTradeService(ITradeRepository repository) =>
+        new(repository, CreatePositionService(repository), new FakeHubContext<TradeHub>(), NullLogger<TradeService>.Instance);
+}
+"
+}
+
+TOOL CALL (Write):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Tests\\TradeServiceTests.cs",
+  "content": "using TradeBlotter.Api.Constants;
+using TradeBlotter.Api.Models;
+
+namespace TradeBlotter.Tests;
+
+public class TradeServiceTests
+{
+    [Theory]
+    [InlineData(\"AAPL\", \"AAPL\")]
+    [InlineData(\"AAPL\", \"aapl\")]
+    [InlineData(\"AAPL\", \" aapl \")]
+    public async Task AddTrade_ConcurrentSellsOfWholePosition_AcceptsOnlyOne(string firstSymbol, string secondSymbol)
+    {
+        var repository = new FakeTradeRepository { SaveDelay = TimeSpan.FromMilliseconds(100) };
+        repository.Seed(\"AAPL\", Side.BUY, 100, 10m);
+        var service = TestServices.CreateTradeService(repository);
+
+        var results = await Task.WhenAll(
+            service.AddTradeAsync(Input(firstSymbol, Side.SELL, 100)),
+            service.AddTradeAsync(Input(secondSymbol, Side.SELL, 100)));
+
+        Assert.Single(results, result => result is null);
+        Assert.Equal(2, repository.Saved.Count);
+    }
+
+    [Theory]
+    [InlineData(100, 99, true)]
+    [InlineData(100, 100, true)]
+    [InlineData(100, 101, false)]
+    [InlineData(0, 1, false)]
+    public async Task AddTrade_Sell_IsLimitedToPosition(long held, long sold, bool accepted)
+    {
+        var repository = new FakeTradeRepository();
+
+        if (held > 0)
+        {
+            repository.Seed(\"AAPL\", Side.BUY, held, 10m);
+        }
+
+        var service = TestServices.CreateTradeService(repository);
+
+        var rejectionReason = await service.AddTradeAsync(Input(\"AAPL\", Side.SELL, sold));
+
+        Assert.Equal(accepted, rejectionReason is null);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task AddTrade_PriceNotAboveZero_IsRejected(int price)
+    {
+        var repository = new FakeTradeRepository();
+        var service = TestServices.CreateTradeService(repository);
+
+        var rejectionReason = await service.AddTradeAsync(Input(\"AAPL\", Side.BUY, 10, price));
+
+        Assert.NotNull(rejectionReason);
+        Assert.Empty(repository.Saved);
+    }
+
+    [Theory]
+    [InlineData(\"aapl\", \"buy\")]
+    [InlineData(\" AApl \", \" Buy \")]
+    public async Task AddTrade_SavesSymbolAndSideTrimmedAndUppercase(string symbol, string side)
+    {
+        var repository = new FakeTradeRepository();
+        var service = TestServices.CreateTradeService(repository);
+
+        var rejectionReason = await service.AddTradeAsync(Input(symbol, side, 10));
+
+        Assert.Null(rejectionReason);
+        var trade = Assert.Single(repository.Saved);
+        Assert.Equal(\"AAPL\", trade.Symbol);
+        Assert.Equal(Side.BUY, trade.Side);
+    }
+
+    private static TradeRecordInput Input(string symbol, string side, long quantity, decimal price = 10m) =>
+        new() { Symbol = symbol, Side = side, Quantity = quantity, Price = price };
+}
+"
+}
+
+TOOL CALL (Write):
+{
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Tests\\PositionServiceTests.cs",
+  "content": "using TradeBlotter.Api.Constants;
+
+namespace TradeBlotter.Tests;
+
+public class PositionServiceTests
+{
+    public static TheoryData<(string Side, long Quantity, int Price)[], long, string> Calculations => new()
+    {
+        { [(Side.BUY, 100, 10), (Side.BUY, 50, 13)], 150, \"11\" },
+        { [(Side.BUY, 100, 150), (Side.SELL, 20, 250)], 80, \"150\" },
+        { [(Side.BUY, 100, 10), (Side.SELL, 100, 12)], 0, \"0\" },
+        { [(Side.BUY, 100, 10), (Side.SELL, 100, 12), (Side.BUY, 10, 20)], 10, \"20\" },
+        { [(Side.BUY, 1, 10), (Side.BUY, 2, 11)], 3, \"10.6667\" },
+        { [(Side.BUY, 100, 10), (Side.SELL, 150, 12)], -50, \"12\" }
+    };
+
+    [Theory]
+    [MemberData(nameof(Calculations))]
+    public async Task GetPosition_CalculatesNetPositionAndAverageCost(
+        (string Side, long Quantity, int Price)[] trades,
+        long expectedPosition,
+        string expectedAverageCost)
+    {
+        var repository = new FakeTradeRepository();
+
+        foreach (var (side, quantity, price) in trades)
+        {
+            repository.Seed(\"AAPL\", side, quantity, price);
+        }
+
+        var position = await TestServices.CreatePositionService(repository).GetPositionAsync(\"AAPL\");
+
+        Assert.NotNull(position);
+        Assert.Equal(expectedPosition, position.CurrentNetPosition);
+        Assert.Equal(decimal.Parse(expectedAverageCost, System.Globalization.CultureInfo.InvariantCulture), position.AverageCost);
+    }
+}
+"
+}
+
+TOOL CALL (Bash):
+{
+  "command": "cd /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter/api && dotnet test TradeBlotter.Tests 2>&1 | tail -30; cd ../ui && npx eslint . && npx vue-tsc -b && echo UI-OK; cd .. && git status --short",
+  "description": "Run API tests and UI lint and type check",
+  "timeout": 300000
+}
+
+TOOL RESULT:
+File created successfully at: c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Tests\Fakes.cs (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+File created successfully at: c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Tests\TradeServiceTests.cs (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+File created successfully at: c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Tests\PositionServiceTests.cs (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+Determining projects to restore...
+  All projects are up-to-date for restore.
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 1 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 2 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 3 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 4 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 5 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 6 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 7 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 8 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 9 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): warning MSB3026: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Beginning retry 10 in 1000ms. The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): error MSB3027: Could not copy "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". Exceeded retry count of 10. Failed. The file is locked by: "TradeBlotter.Api (34052)" [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+C:\Program Files\dotnet\sdk\10.0.401\Microsoft.Common.CurrentVersion.targets(5455,5): error MSB3021: Unable to copy file "C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\obj\Debug\net10.0\apphost.exe" to "bin\Debug\net10.0\TradeBlotter.Api.exe". The process cannot access the file 'C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\bin\Debug\net10.0\TradeBlotter.Api.exe' because it is being used by another process. [C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj]
+UI-OK
+ M api/TradeBlotter.Api/Services/TradeService.cs
+ M ui/src/app/App.vue
+ M ui/src/features/trades/components/SymbolInput.vue
+ M ui/src/shared/toast/ErrorToast.vue
+?? api/TradeBlotter.Tests/Fakes.cs
+?? api/TradeBlotter.Tests/PositionServiceTests.cs
+?? api/TradeBlotter.Tests/TradeServiceTests.cs
+
+CLAUDE:
+Your API is running and locks its build output, so I'll leave it running and build the tests into a separate folder.
+
+TOOL CALL (Bash):
+{
+  "command": "cd /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter/api && dotnet test TradeBlotter.Tests --artifacts-path \"C:/Users/yas/AppData/Local/Temp/claude/s/963180802636/scratchpad/testbuild\" 2>&1 | tail -30; cat Directory.Build.props; git status --short",
+  "description": "Run tests with a separate build folder",
+  "timeout": 300000
+}
+
+TOOL RESULT:
+Determining projects to restore...
+  Restored C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\TradeBlotter.Api.csproj (in 722 ms).
+  Restored C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Tests\TradeBlotter.Tests.csproj (in 722 ms).
+  TradeBlotter.Api -> C:\Users\yas\AppData\Local\Temp\claude\s\963180802636\scratchpad\testbuild\bin\TradeBlotter.Api\debug\TradeBlotter.Api.dll
+  TradeBlotter.Tests -> C:\Users\yas\AppData\Local\Temp\claude\s\963180802636\scratchpad\testbuild\bin\TradeBlotter.Tests\debug\TradeBlotter.Tests.dll
+Test run for C:\Users\yas\AppData\Local\Temp\claude\s\963180802636\scratchpad\testbuild\bin\TradeBlotter.Tests\debug\TradeBlotter.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.63]     TradeBlotter.Tests.TradeServiceTests.AddTrade_PriceNotAboveZero_IsRejected(price: -1) [FAIL]
+[xUnit.net 00:00:00.63]     TradeBlotter.Tests.TradeServiceTests.AddTrade_PriceNotAboveZero_IsRejected(price: 0) [FAIL]
+  Failed TradeBlotter.Tests.TradeServiceTests.AddTrade_PriceNotAboveZero_IsRejected(price: -1) [< 1 ms]
+  Error Message:
+   Assert.NotNull() Failure: Value is null
+  Stack Trace:
+     at TradeBlotter.Tests.TradeServiceTests.AddTrade_PriceNotAboveZero_IsRejected(Int32 price) in C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Tests\TradeServiceTests.cs:line 57
+--- End of stack trace from previous location ---
+  Failed TradeBlotter.Tests.TradeServiceTests.AddTrade_PriceNotAboveZero_IsRejected(price: 0) [< 1 ms]
+  Error Message:
+   Assert.NotNull() Failure: Value is null
+  Stack Trace:
+     at TradeBlotter.Tests.TradeServiceTests.AddTrade_PriceNotAboveZero_IsRejected(Int32 price) in C:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Tests\TradeServiceTests.cs:line 57
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     2, Passed:    16, Skipped:     0, Total:    18, Duration: 438 ms - TradeBlotter.Tests.dll (net10.0)
+<Project>
+  <PropertyGroup>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>
+ M TradeBlotter.Api/Services/TradeService.cs
+ M ../ui/src/app/App.vue
+ M ../ui/src/features/trades/components/SymbolInput.vue
+ M ../ui/src/shared/toast/ErrorToast.vue
+?? TradeBlotter.Tests/Fakes.cs
+?? TradeBlotter.Tests/PositionServiceTests.cs
+?? TradeBlotter.Tests/TradeServiceTests.cs
+
+CLAUDE:
+16 of the 18 tests pass. The two failures are the ones I expected: **the API accepts a price of 0 or -1 and saves the trade.** The UI form blocks this, but a direct API call gets through.
+
+**Uppercasing**
+- **UI:** [SymbolInput.vue](ui/src/features/trades/components/SymbolInput.vue) now trims and uppercases the symbol when you leave the field, so `aapl` becomes `AAPL`. Lint and type check pass, but I haven't tried it in the browser.
+- **API:** [TradeService.cs](api/TradeBlotter.Api/Services/TradeService.cs) now trims and uppercases both symbol and side before checking and saving.
+
+If you really meant showing the company name "Apple" for `AAPL`, I can add it as a label beside the field. The saved symbol should stay `AAPL`.
+
+**Tests added**
+- [TradeServiceTests.cs](api/TradeBlotter.Tests/TradeServiceTests.cs): simultaneous sells (including `AAPL` and `aapl`), sell limits, price validation and uppercasing.
+- [PositionServiceTests.cs](api/TradeBlotter.Tests/PositionServiceTests.cs): the calculation table.
+- [Fakes.cs](api/TradeBlotter.Tests/Fakes.cs): a fake repository and SignalR hub, so no database is needed.
+
+**Restart your API** to pick up the backend change. It was running and had its build files locked, so I left it alone and built the tests in a temporary folder. Stop it before running `dotnet test` normally.
+
+Existing rows with lowercase symbols or sides stay as they are.
+
+Want me to add the price check to the API so those two tests pass?
+
+USER:
+So how do we fix these failures on the API side?
+
+CLAUDE:
+The fix is a price check in `AddTradeAsync`. The controller already turns a rejection reason into a 400 response, so nothing else has to change. I'll apply it and rerun the tests.
+
+TOOL CALL (Edit):
+{
+  "replace_all": false,
+  "file_path": "c:\\Users\\yas\\Documents\\AllDocuments\\Coding_Projects\\TradeBlotter\\api\\TradeBlotter.Api\\Services\\TradeService.cs",
+  "old_string": "        input.Side = Normalize(input.Side);
+
+        var symbolLock",
+  "new_string": "        input.Side = Normalize(input.Side);
+
+        if (input.Price <= 0)
+        {
+            return \"Price must be greater than 0.\";
+        }
+
+        var symbolLock"
+}
+
+TOOL CALL (Bash):
+{
+  "command": "dotnet test TradeBlotter.Tests --artifacts-path \"C:/Users/yas/AppData/Local/Temp/claude/s/963180802636/scratchpad/testbuild\" 2>&1 | tail -8",
+  "description": "Rerun API tests",
+  "timeout": 300000
+}
+
+TOOL RESULT:
+The file c:\Users\yas\Documents\AllDocuments\Coding_Projects\TradeBlotter\api\TradeBlotter.Api\Services\TradeService.cs has been updated successfully. (file state is current in your context — no need to Read it back)
+
+TOOL RESULT:
+Determining projects to restore...
+  All projects are up-to-date for restore.
+  TradeBlotter.Api -> C:\Users\yas\AppData\Local\Temp\claude\s\963180802636\scratchpad\testbuild\bin\TradeBlotter.Api\debug\TradeBlotter.Api.dll
+  TradeBlotter.Tests -> C:\Users\yas\AppData\Local\Temp\claude\s\963180802636\scratchpad\testbuild\bin\TradeBlotter.Tests\debug\TradeBlotter.Tests.dll
+Test run for C:\Users\yas\AppData\Local\Temp\claude\s\963180802636\scratchpad\testbuild\bin\TradeBlotter.Tests\debug\TradeBlotter.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    18, Skipped:     0, Total:    18, Duration: 343 ms - TradeBlotter.Tests.dll (net10.0)
+
+CLAUDE:
+Both failures are fixed, and all 18 tests now pass. I added this to `AddTradeAsync` in [TradeService.cs](api/TradeBlotter.Api/Services/TradeService.cs):
+
+```csharp
+if (input.Price <= 0)
+{
+    return "Price must be greater than 0.";
+}
+```
+
+A price of 0 or below now gets a 400 response with that message, and nothing is saved. **Restart your API** to pick up the change.
+
+Two gaps remain:
+- **Tiny prices:** a price such as `0.00001` passes this check, but the database keeps only 4 decimals, so it's stored as 0. Rejecting prices with more than 4 decimals would close that (test 7 on the list).
+- **Direct database inserts:** these skip the API. `CHECK (Price > 0)` and `CHECK (Quantity > 0)` constraints on the table would cover them. Check for existing rows that break those rules before adding them.
+
+USER:
+push everything to main.
+
+TOOL CALL (Bash):
+{
+  "command": "cd /c/Users/yas/Documents/AllDocuments/Coding_Projects/TradeBlotter && git branch --show-current && git remote -v && git fetch 2>&1; git status -sb --untracked-files=all && git diff --stat && git diff ui/src && git log --oneline -5 && grep -rniE \"password|secret|api[_-]?key|pwd=\" --exclude-dir={node_modules,bin,obj,.git,dist} --exclude=package-lock.json . | head",
+  "description": "Check changes, remote and secrets before pushing"
+}
+
+TOOL RESULT:
+main
+origin	https://github.com/dmaciag/tradeblotter.git (fetch)
+origin	https://github.com/dmaciag/tradeblotter.git (push)
+## main...origin/main
+ M api/TradeBlotter.Api/Services/TradeService.cs
+ M ui/src/app/App.vue
+ M ui/src/features/positions/views/PositionsView.vue
+ M ui/src/features/trades/components/SymbolInput.vue
+ M ui/src/features/trades/views/TradeBlotterView.vue
+ M ui/src/shared/grid/gridDefaults.ts
+ M ui/src/shared/toast/ErrorToast.vue
+?? api/TradeBlotter.Tests/Fakes.cs
+?? api/TradeBlotter.Tests/PositionServiceTests.cs
+?? api/TradeBlotter.Tests/TradeServiceTests.cs
+?? ui/src/shared/grid/GridFooter.vue
+warning: in the working copy of 'api/TradeBlotter.Api/Services/TradeService.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/app/App.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/positions/views/PositionsView.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/trades/components/SymbolInput.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/trades/views/TradeBlotterView.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/shared/grid/gridDefaults.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/shared/toast/ErrorToast.vue', LF will be replaced by CRLF the next time Git touches it
+ api/TradeBlotter.Api/Services/TradeService.cs     | 15 ++++++++++++++-
+ ui/src/app/App.vue                                |  2 +-
+ ui/src/features/positions/views/PositionsView.vue | 13 ++-----------
+ ui/src/features/trades/components/SymbolInput.vue |  7 ++++++-
+ ui/src/features/trades/views/TradeBlotterView.vue | 13 ++-----------
+ ui/src/shared/grid/gridDefaults.ts                |  1 +
+ ui/src/shared/toast/ErrorToast.vue                | 22 ++++++++++++----------
+ 7 files changed, 38 insertions(+), 35 deletions(-)
+warning: in the working copy of 'ui/src/app/App.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/positions/views/PositionsView.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/trades/components/SymbolInput.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/trades/views/TradeBlotterView.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/shared/grid/gridDefaults.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/shared/toast/ErrorToast.vue', LF will be replaced by CRLF the next time Git touches it
+diff --git a/ui/src/app/App.vue b/ui/src/app/App.vue
+index 8fcfd15..6669359 100644
+--- a/ui/src/app/App.vue
++++ b/ui/src/app/App.vue
+@@ -12,7 +12,7 @@ import { toastHost } from '@/shared/toast/toastHost'
+     <RouterView />
+   </main>
+   <Teleport :to="toastHost">
+-    <Toaster position="bottom-right" theme="dark" expand :visible-toasts="5" :style="{ '--width': '420px' }" />
++    <Toaster position="bottom-right" theme="dark" expand :visible-toasts="5" :style="{ '--width': '315px' }" />
+   </Teleport>
+ </template>
+ 
+diff --git a/ui/src/features/positions/views/PositionsView.vue b/ui/src/features/positions/views/PositionsView.vue
+index 030dc6c..24529d5 100644
+--- a/ui/src/features/positions/views/PositionsView.vue
++++ b/ui/src/features/positions/views/PositionsView.vue
+@@ -3,7 +3,7 @@ import type { ColDef, GetRowIdParams } from 'ag-grid-community'
+ import { AgGridVue } from 'ag-grid-vue3'
+ import { storeToRefs } from 'pinia'
+ import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+-import ConnectionIndicator from '@/shared/live-feed/ConnectionIndicator.vue'
++import GridFooter from '@/shared/grid/GridFooter.vue'
+ import { darkTheme, defaultColDef } from '@/shared/grid/gridDefaults'
+ import { usePositionStore } from '../stores/positionStore'
+ import type { Position } from '../types/Position'
+@@ -68,9 +68,7 @@ const columnDefs: ColDef<Position>[] = [
+       @row-data-updated="flashUpdatedRows"
+     />
+   </div>
+-  <div class="footer">
+-    <ConnectionIndicator name="Positions" :status="status" />
+-  </div>
++  <GridFooter class="footer" name="Positions" :status="status" />
+ </template>
+ 
+ <style scoped>
+@@ -87,11 +85,4 @@ const columnDefs: ColDef<Position>[] = [
+ .grid-content {
+   height: 100%;
+ }
+-
+-.footer {
+-  display: flex;
+-  justify-content: flex-end;
+-  margin: 0 auto;
+-  padding: 10px 0;
+-}
+ </style>
+diff --git a/ui/src/features/trades/components/SymbolInput.vue b/ui/src/features/trades/components/SymbolInput.vue
+index 9bddf44..9cbff40 100644
+--- a/ui/src/features/trades/components/SymbolInput.vue
++++ b/ui/src/features/trades/components/SymbolInput.vue
+@@ -31,6 +31,11 @@ function select(suggestion: string) {
+   open.value = false
+ }
+ 
++function finish() {
++  symbol.value = symbol.value.trim().toUpperCase()
++  open.value = false
++}
++
+ function move(step: number) {
+   if (!showList.value) {
+     openList()
+@@ -71,7 +76,7 @@ function onEscape(event: KeyboardEvent) {
+       :aria-activedescendant="showList && activeIndex >= 0 ? `${id}-${activeIndex}` : undefined"
+       @input="openList"
+       @click="openList"
+-      @blur="open = false"
++      @blur="finish"
+       @keydown.down.prevent="move(1)"
+       @keydown.up.prevent="move(-1)"
+       @keydown.enter="onEnter"
+diff --git a/ui/src/features/trades/views/TradeBlotterView.vue b/ui/src/features/trades/views/TradeBlotterView.vue
+index d63076d..7e66e74 100644
+--- a/ui/src/features/trades/views/TradeBlotterView.vue
++++ b/ui/src/features/trades/views/TradeBlotterView.vue
+@@ -3,7 +3,7 @@ import type { ColDef, GetRowIdParams } from 'ag-grid-community'
+ import { AgGridVue } from 'ag-grid-vue3'
+ import { storeToRefs } from 'pinia'
+ import { onBeforeUnmount, onMounted, ref } from 'vue'
+-import ConnectionIndicator from '@/shared/live-feed/ConnectionIndicator.vue'
++import GridFooter from '@/shared/grid/GridFooter.vue'
+ import NewTradeModal from '../components/NewTradeModal.vue'
+ import SideBadge from '../components/SideBadge.vue'
+ import { darkTheme, defaultColDef } from '@/shared/grid/gridDefaults'
+@@ -71,9 +71,7 @@ onBeforeUnmount(() => tradeStore.disconnect())
+       +
+     </button>
+   </div>
+-  <div class="footer">
+-    <ConnectionIndicator name="Trades" :status="status" />
+-  </div>
++  <GridFooter class="footer" name="Trades" :status="status" />
+   <!-- v-if gives every opening a fresh, empty form -->
+   <NewTradeModal v-if="showNewTrade" @close="showNewTrade = false" @submitted="showNewTrade = false" />
+ </template>
+@@ -90,13 +88,6 @@ onBeforeUnmount(() => tradeStore.disconnect())
+   margin: 12px auto 0;
+ }
+ 
+-.footer {
+-  display: flex;
+-  justify-content: flex-end;
+-  margin: 0 auto;
+-  padding: 10px 0;
+-}
+-
+ .grid {
+   height: 100%;
+ }
+diff --git a/ui/src/shared/grid/gridDefaults.ts b/ui/src/shared/grid/gridDefaults.ts
+index f5405b5..a846e2b 100644
+--- a/ui/src/shared/grid/gridDefaults.ts
++++ b/ui/src/shared/grid/gridDefaults.ts
+@@ -16,6 +16,7 @@ export const darkTheme = themeQuartz.withPart(colorSchemeDark).withParams({
+   borderColor: '#365490',
+   cellHorizontalPadding: 8, // room for each header's name and icon
+   headerTextColor: '#c3d4f7',
++  headerColumnResizeHandleColor: 'transparent',
+   chromeBackgroundColor: '#1e3a6e', // filter popups
+ })
+ 
+diff --git a/ui/src/shared/toast/ErrorToast.vue b/ui/src/shared/toast/ErrorToast.vue
+index ce8a9ee..09d2f31 100644
+--- a/ui/src/shared/toast/ErrorToast.vue
++++ b/ui/src/shared/toast/ErrorToast.vue
+@@ -36,20 +36,21 @@ async function copy() {
+ <style scoped>
+ .toast {
+   box-sizing: border-box;
+-  width: 420px;
++  width: 315px;
+   max-width: calc(100vw - 32px);
+   margin-left: auto;
+-  padding: 12px 16px;
++  padding: 9px 12px;
++  font-size: 12px;
+   color: #fff;
+   background: #b91c1c;
+-  border-radius: 6px;
++  border-radius: 5px;
+   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+ }
+ 
+ .header {
+   display: flex;
+   align-items: center;
+-  gap: 8px;
++  gap: 6px;
+ }
+ 
+ .header strong {
+@@ -57,12 +58,13 @@ async function copy() {
+ }
+ 
+ p {
+-  margin: 8px 0 0;
++  margin: 6px 0 0;
+   overflow-wrap: anywhere;
+ }
+ 
+ button {
+-  padding: 4px 8px;
++  padding: 3px 6px;
++  font-size: 10px;
+   color: #fff;
+   background: rgba(255, 255, 255, 0.15);
+   border: 0;
+@@ -71,13 +73,13 @@ button {
+ }
+ 
+ pre {
+-  max-height: 50vh;
+-  margin: 10px 0 0;
+-  padding: 10px;
++  max-height: 38vh;
++  margin: 8px 0 0;
++  padding: 8px;
+   overflow: auto;
+   white-space: pre-wrap;
+   overflow-wrap: anywhere;
+-  font-size: 12px;
++  font-size: 10px;
+   text-align: left;
+   background: #07112a;
+   border-radius: 4px;
+f56b96f Organise the UI by feature
+6d48867 Add manual database setup steps to the README
+f9ec817 Show API and connection errors as toasts
+fd82abd Document local setup and tidy API services
+6b64441 Add trade blotter API, UI and database scripts
+./.gitignore:16:secrets.json
+
+CLAUDE:
+"Everything" includes your UI changes (smaller toasts and the new `GridFooter`), so I'll check the UI and tests before committing.
+
+TOOL CALL (Bash):
+{
+  "command": "(cd ui && npx eslint . && npx vue-tsc -b) && (cd api && dotnet test TradeBlotter.Tests --artifacts-path \"C:/Users/yas/AppData/Local/Temp/claude/s/963180802636/scratchpad/testbuild\" 2>&1 | tail -3) && git add -A && git commit -q -m \"Normalize trade input, add trade and position tests, share grid footer\" -m \"Trim and uppercase symbol and side, reject prices of 0 or below, and shrink error toasts.\" -m \"Co-Authored-By: Claude Sonnet 5.5 <[email removed]>\" && git push origin main 2>&1; git status -sb; git log --stat --oneline -1",
+  "description": "Verify, commit and push to main",
+  "timeout": 300000
+}
+
+TOOL RESULT:
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    18, Skipped:     0, Total:    18, Duration: 348 ms - TradeBlotter.Tests.dll (net10.0)
+warning: in the working copy of 'api/TradeBlotter.Api/Services/TradeService.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/app/App.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/positions/views/PositionsView.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/trades/components/SymbolInput.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/features/trades/views/TradeBlotterView.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/shared/grid/gridDefaults.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/shared/toast/ErrorToast.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'api/TradeBlotter.Tests/Fakes.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'api/TradeBlotter.Tests/PositionServiceTests.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'api/TradeBlotter.Tests/TradeServiceTests.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ui/src/shared/grid/GridFooter.vue', LF will be replaced by CRLF the next time Git touches it
+To https://github.com/dmaciag/tradeblotter.git
+   f56b96f..9d370b8  main -> main
+## main...origin/main
+9d370b8 Normalize trade input, add trade and position tests, share grid footer
+ api/TradeBlotter.Api/Services/TradeService.cs     |  15 +++-
+ api/TradeBlotter.Tests/Fakes.cs                   | 105 ++++++++++++++++++++++
+ api/TradeBlotter.Tests/PositionServiceTests.cs    |  37 ++++++++
+ api/TradeBlotter.Tests/TradeServiceTests.cs       |  79 ++++++++++++++++
+ ui/src/app/App.vue                                |   2 +-
+ ui/src/features/positions/views/PositionsView.vue |  13 +--
+ ui/src/features/trades/components/SymbolInput.vue |   7 +-
+ ui/src/features/trades/views/TradeBlotterView.vue |  13 +--
+ ui/src/shared/grid/GridFooter.vue                 |  28 ++++++
+ ui/src/shared/grid/gridDefaults.ts                |   1 +
+ ui/src/shared/toast/ErrorToast.vue                |  22 ++---
+ 11 files changed, 287 insertions(+), 35 deletions(-)
+
+CLAUDE:
+I committed everything and pushed it to `main` as `9d370b8`, and your local branch now matches the remote. Before committing, all 18 API tests and the UI lint and type check passed.
+
+The commit includes:
+- **API:** trimming and uppercasing of symbol and side, and the price check.
+- **Tests:** the new trade and position tests.
+- **UI:** uppercasing the symbol when you leave the field.
+- **Your other UI changes:** the new `GridFooter`, smaller error toasts and the hidden column resize handle. I didn't check how these look in the browser.
+
+USER:
+submit this entire transpcript, in Claude1.txt
+
+CLAUDE:
+I'll export the session log to `Claude1.txt`, check it for private details, then commit and push it to `main`.
+
+TOOL CALL (Bash):
+{
+  "command": "ls -lt /c/Users/yas/.claude/projects/c--Users-yas-Documents-AllDocuments-Coding-Projects-TradeBlotter/*.jsonl; curl -s -o /dev/null -w \"repo public check: %{http_code}\
+\" https://api.github.com/repos/dmaciag/tradeblotter",
+  "description": "Find session logs and check repo visibility"
+}
+
+TOOL RESULT:
+-rw-r--r-- 1 yas 197121 1041970 Dec 18 22:13 /c/Users/yas/.claude/projects/c--Users-yas-Documents-AllDocuments-Coding-Projects-TradeBlotter/fccb46e8-27d7-4816-8c02-c90304764c6f.jsonl
+-rw-r--r-- 1 yas 197121 6251982 Dec 18 22:13 /c/Users/yas/.claude/projects/c--Users-yas-Documents-AllDocuments-Coding-Projects-TradeBlotter/685a1c3f-61eb-4977-a03e-cf79cd095fd0.jsonl
+-rw-r--r-- 1 yas 197121 7013648 Dec 18 22:08 /c/Users/yas/.claude/projects/c--Users-yas-Documents-AllDocuments-Coding-Projects-TradeBlotter/c7419f81-90c0-45a5-9e3f-ec03a7352e1c.jsonl
+-rw-r--r-- 1 yas 197121  460670 Dec 18 21:45 /c/Users/yas/.claude/projects/c--Users-yas-Documents-AllDocuments-Coding-Projects-TradeBlotter/317f8347-55a0-44b9-b891-8100d601b5f0.jsonl
+repo public check: 200
+
+TOOL CALL (Bash):
+{
+  "command": "cat > \"C:/Users/yas/AppData/Local/Temp/claude/s/963180802636/scratchpad/export.py\" <<'EOF'
+import json, glob, re, os
+d = 'C:/Users/yas/.claude/projects/c--Users-yas-Documents-AllDocuments-Coding-Projects-TradeBlotter/'
+hits = []
+for f in glob.glob(d + '*.jsonl'):
+    t = open(f, encoding='utf-8').read()
+    if 'write me the create table script for trade record table' in t and 'submit this entire transpcript' in t:
+        hits.append(f)
+print([os.path.basename(h) for h in hits])
+def clean(s):
+    s = re.sub(r'<(system-reminder|ide_opened_file|ide_selection)>.*?</\\1>', '', s, flags=re.S)
+    return re.sub(r'[\\w.+-]+@[\\w-]+\\.[\\w.-]*[a-z]{2,}', '[email removed]', s).strip()
+def text_of(c):
+    if isinstance(c, str): return c
+    return '\
+'.join(b.get('text', '') for b in c if isinstance(b, dict) and b.get('type') == 'text')
+out = []
+for line in open(hits[0], encoding='utf-8'):
+    r = json.loads(line)
+    if r.get('isMeta') or r.get('isSidechain') or r.get('isCompactSummary'): continue
+    a = r.get('attachment') or {}
+    if a.get('type') == 'queued_command' and a.get('commandMode') == 'prompt':
+        p = clean(text_of(a.get('prompt', '')))
+        if p: out.append('USER:\
+' + p)
+        continue
+    if r.get('type') not in ('user', 'assistant'): continue
+    c = r['message']['content']
+    blocks = [{'type': 'text', 'text': c}] if isinstance(c, str) else c
+    for b in blocks:
+        if b['type'] == 'text':
+            s = clean(b['text'])
+            if s: out.append(r['type'].upper().replace('ASSISTANT', 'CLAUDE') + ':\
+' + s)
+        elif b['type'] == 'tool_use':
+            out.append('TOOL CALL (' + b['name'] + '):\
+' + clean(json.dumps(b['input'], indent=2, ensure_ascii=False).replace('\\\
+', '\
+')))
+        elif b['type'] == 'tool_result':
+            s = clean(text_of(b.get('content', '')))
+            if s: out.append('TOOL RESULT:\
+' + s)
+open('Claude1.txt', 'w', encoding='utf-8').write('\
+\
+'.join(out) + '\
+')
+EOF
+python -I \"C:/Users/yas/AppData/Local/Temp/claude/s/963180802636/scratchpad/export.py\" && wc -lc Claude1.txt && grep -c '^USER:' Claude1.txt && grep -A2 '^USER:' Claude1.txt && grep -niE \"@gmail|password|secret|token|api[_-]?key|sk-\" Claude1.txt | head -20",
+  "description": "Export this session to Claude1.txt and scan it"
+}
