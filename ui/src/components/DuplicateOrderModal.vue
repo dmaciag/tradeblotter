@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue'
 import type { RecentOrder } from '../business-data/recentOrderCache'
+import { useToastHost } from '../toast/toastHost'
 
 defineProps<{ order: RecentOrder }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 
 const dialog = useTemplateRef('dialog')
+useToastHost(dialog)
 
 onMounted(() => dialog.value?.showModal())
 

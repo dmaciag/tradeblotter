@@ -9,7 +9,7 @@ import { usePositionStore } from '../stores/positionStore'
 import type { Position } from '../types/Position'
 
 const positionStore = usePositionStore()
-const { positions, status, loading, error } = storeToRefs(positionStore)
+const { positions, status, loading } = storeToRefs(positionStore)
 
 const getRowId = (params: GetRowIdParams<Position>) => params.data.symbol
 
@@ -54,7 +54,6 @@ const columnDefs: ColDef<Position>[] = [
 </script>
 
 <template>
-  <p v-if="error" class="error" role="alert">{{ error }}</p>
   <div ref="gridContainer" class="grid">
     <AgGridVue
       class="grid-content"
@@ -94,11 +93,5 @@ const columnDefs: ColDef<Position>[] = [
   justify-content: flex-end;
   margin: 0 auto;
   padding: 10px 0;
-}
-
-.error {
-  margin: 0;
-  padding: 8px 16px;
-  color: #f87171;
 }
 </style>

@@ -1,4 +1,5 @@
 import type { Position } from '../types/Position'
+import { request } from './apiClient'
 import { createHubConnection } from './hubConnection'
 
 const POSITIONS_URL = '/api/position'
@@ -7,10 +8,7 @@ const POSITION_UPDATED = 'PositionUpdated'
 
 export const positionDataService = {
   async getPositions(): Promise<Position[]> {
-    const response = await fetch(POSITIONS_URL)
-    if (!response.ok) {
-      throw new Error(`Failed to load positions (HTTP ${response.status})`)
-    }
+    const response = await request(POSITIONS_URL, 'Failed to load positions')
     return response.json()
   },
 

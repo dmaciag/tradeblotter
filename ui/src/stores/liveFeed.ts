@@ -1,10 +1,12 @@
 import { HubConnectionState, type HubConnection } from '@microsoft/signalr'
 import { ref } from 'vue'
 import { configurationDataService } from '../business-data/configurationDataService'
+import { dismissError, showError } from '../toast/errorToast'
 
 export type ConnectionStatus = 'off' | 'connecting' | 'connected' | 'reconnecting'
 
 interface LiveFeedOptions<TItem, TUpdate> {
+  name: string
   createConnection: (onUpdate: (update: TUpdate) => void) => HubConnection
   load: () => Promise<TItem[]>
   applyLoaded: (items: TItem[]) => void
@@ -24,6 +26,23 @@ export function createLiveFeed<TItem, TUpdate>(options: LiveFeedOptions<TItem, T
   let reconnectSeconds: number | null = null
   let bufferedUpdates: TUpdate[] | null = null
   let session = 0
+
+  const toastKey = `live-feed-${options.name}`
+  let reportedError = ''
+
+  // Reconnecting retries every few seconds, so only show a toast when the error changes.
+  // That way a dismissed toast does not keep coming back.
+  function report(e: unknown, title: string) {
+    const message = e instanceof Error ? e.message : String(e)
+    if (message === reportedError) return
+    reportedError = message
+    showError(e, { key: toastKey, title })
+  }
+
+  function clearReport() {
+    reportedError = ''
+    dismissError(toastKey)
+  }
 
   function receive(update: TUpdate) {
     if (bufferedUpdates) {
@@ -45,6 +64,7 @@ export function createLiveFeed<TItem, TUpdate>(options: LiveFeedOptions<TItem, T
     } catch (e) {
       if (currentSession === session) {
         error.value = e instanceof Error ? e.message : 'Failed to load'
+        report(e, `Failed to load ${options.name}`)
       }
       return false
     } finally {
@@ -83,9 +103,13 @@ export function createLiveFeed<TItem, TUpdate>(options: LiveFeedOptions<TItem, T
       if (currentSession === session) scheduleReconnect()
     })
 
+    let startError: unknown
     const started = await hub.start().then(
       () => true,
-      () => false,
+      (e) => {
+        startError = e
+        return false
+      },
     )
     if (currentSession !== session) return
 
@@ -94,8 +118,11 @@ export function createLiveFeed<TItem, TUpdate>(options: LiveFeedOptions<TItem, T
 
     if (started && loaded && hub.state === HubConnectionState.Connected) {
       status.value = 'connected'
+      clearReport()
       return
     }
+    // A failed load has already been reported.
+    if (loaded && !started) report(startError, `Live updates for ${options.name} are unavailable`)
     scheduleReconnect()
     await hub.stop()
   }
@@ -105,6 +132,7 @@ export function createLiveFeed<TItem, TUpdate>(options: LiveFeedOptions<TItem, T
     clearTimeout(reconnectTimer)
     bufferedUpdates = null
     status.value = 'off'
+    clearReport()
     const hub = connection
     connection = null
     await hub?.stop()

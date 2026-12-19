@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-const props = defineProps<{ details: string; title?: string }>()
-const emit = defineEmits<{ dismiss: [] }>()
+const props = defineProps<{ title: string; message: string; details: string }>()
+// vue-sonner listens for closeToast.
+const emit = defineEmits<{ closeToast: [] }>()
 
 const expanded = ref(false)
 const copyLabel = ref('Copy to clipboard')
@@ -18,34 +19,31 @@ async function copy() {
 </script>
 
 <template>
-  <div class="toast" :class="{ expanded }" role="alert">
+  <div class="toast" role="alert">
     <div class="header">
-      <span>{{ title ?? "There's been an error" }}</span>
+      <strong>{{ title }}</strong>
       <button type="button" :aria-expanded="expanded" @click="expanded = !expanded">
         {{ expanded ? 'Collapse' : 'Expand' }}
       </button>
       <button type="button" @click="copy">{{ copyLabel }}</button>
-      <button type="button" aria-label="Dismiss" @click="emit('dismiss')">✕</button>
+      <button type="button" aria-label="Dismiss" @click="emit('closeToast')">✕</button>
     </div>
+    <p>{{ message }}</p>
     <pre v-if="expanded">{{ details }}</pre>
   </div>
 </template>
 
 <style scoped>
 .toast {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
+  box-sizing: border-box;
+  width: 420px;
   max-width: calc(100vw - 32px);
+  margin-left: auto;
   padding: 12px 16px;
   color: #fff;
   background: #b91c1c;
   border-radius: 6px;
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
-}
-
-.toast.expanded {
-  width: 640px;
 }
 
 .header {
@@ -54,10 +52,13 @@ async function copy() {
   gap: 8px;
 }
 
-.header span {
+.header strong {
   flex: 1;
-  margin-right: 12px;
-  font-weight: 600;
+}
+
+p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
 }
 
 button {
@@ -74,6 +75,8 @@ pre {
   margin: 10px 0 0;
   padding: 10px;
   overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: 12px;
   text-align: left;
   background: #07112a;

@@ -15,6 +15,7 @@ export const usePositionStore = defineStore('positions', () => {
   const sidesToFlash = new Map<string, string>()
 
   const feed = createLiveFeed<Position, PositionUpdate>({
+    name: 'positions',
     createConnection: (onUpdate) => positionDataService.createConnection((position, side) => onUpdate({ position, side })),
     load: () => positionDataService.getPositions(),
     applyLoaded(items) {

@@ -11,7 +11,7 @@ import { useTradeStore } from '../stores/tradeStore'
 import type { TradeRecord } from '../types/TradeRecord'
 
 const tradeStore = useTradeStore()
-const { trades, status, loading, error } = storeToRefs(tradeStore)
+const { trades, status, loading } = storeToRefs(tradeStore)
 const showNewTrade = ref(false)
 
 const compactNumber = new Intl.NumberFormat('en-US', {
@@ -55,7 +55,6 @@ onBeforeUnmount(() => tradeStore.disconnect())
 </script>
 
 <template>
-  <p v-if="error" class="error" role="alert">{{ error }}</p>
   <div class="blotter">
     <AgGridVue
       class="grid"
@@ -119,11 +118,5 @@ onBeforeUnmount(() => tradeStore.disconnect())
 
 .add:hover {
   background: #2d60b5;
-}
-
-.error {
-  margin: 0;
-  padding: 8px 16px;
-  color: #f87171;
 }
 </style>

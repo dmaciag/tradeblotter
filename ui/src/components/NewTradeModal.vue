@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
-import { ApiError, tradeDataService } from '../business-data/tradeDataService'
+import { tradeDataService } from '../business-data/tradeDataService'
 import { recentOrderCache, type RecentOrder } from '../business-data/recentOrderCache'
 import { usePositionStore } from '../stores/positionStore'
+import { dismissError, showError } from '../toast/errorToast'
+import { useToastHost } from '../toast/toastHost'
 import type { TradeRecordInput } from '../types/TradeRecordInput'
 import DuplicateOrderModal from './DuplicateOrderModal.vue'
-import ErrorToast from './ErrorToast.vue'
 import SymbolInput from './SymbolInput.vue'
 
 const emit = defineEmits<{ close: []; submitted: [] }>()
 
+const SUBMIT_ERROR = 'submit-trade'
+const CHECK_ERROR = 'check-trade'
+
 const dialog = useTemplateRef('dialog')
+useToastHost(dialog)
 const form = reactive({
   symbol: '',
   side: 'BUY',
@@ -18,7 +23,6 @@ const form = reactive({
   price: '',
 })
 const submitting = ref(false)
-const error = ref<{ details: string; title?: string } | null>(null)
 
 const positionStore = usePositionStore()
 const currentPosition = computed(() => {
@@ -47,10 +51,15 @@ async function checkTrade() {
   if (!symbol || !form.quantity) return
 
   const currentCheck = ++latestCheck
-  const reason = await tradeDataService
-    .getRejectionReason(symbol, form.side, Number(form.quantity))
-    .catch(() => '')
-  if (currentCheck !== latestCheck) return
+  let reason = ''
+  try {
+    reason = await tradeDataService.getRejectionReason(symbol, form.side, Number(form.quantity))
+    if (currentCheck !== latestCheck) return
+    dismissError(CHECK_ERROR)
+  } catch (e) {
+    if (currentCheck !== latestCheck) return
+    showError(e, { key: CHECK_ERROR, title: 'Failed to check trade' })
+  }
 
   rejectionReason.value = reason
   if (reason) scheduleCheck(RECHECK_DELAY_MS)
@@ -120,16 +129,13 @@ async function confirmDuplicate() {
 
 async function send(order: TradeRecordInput) {
   submitting.value = true
-  error.value = null
+  dismissError(SUBMIT_ERROR)
   try {
     await tradeDataService.submitTrade(order)
     await recentOrderCache.add(order)
     emit('submitted')
   } catch (e) {
-    // ApiError: the server answered. Anything else: the request itself failed.
-    const details =
-      e instanceof ApiError ? `${e.message}\n\n${e.details}` : e instanceof Error ? (e.stack ?? e.message) : String(e)
-    error.value = { details, title: e instanceof ApiError ? e.rejection : undefined }
+    showError(e, { key: SUBMIT_ERROR, title: 'Failed to submit trade' })
   } finally {
     submitting.value = false
   }
@@ -194,8 +200,6 @@ async function send(order: TradeRecordInput) {
       @confirm="confirmDuplicate"
       @cancel="emit('close')"
     />
-    <!-- Inside the dialog so it stays clickable while the modal is open -->
-    <ErrorToast v-if="error" :details="error.details" :title="error.title" @dismiss="error = null" />
   </dialog>
 </template>
 

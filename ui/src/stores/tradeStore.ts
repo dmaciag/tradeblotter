@@ -14,6 +14,7 @@ export const useTradeStore = defineStore('trades', () => {
   const trades = computed(() => [...tradesById.value.values()].sort(newestFirst))
 
   const feed = createLiveFeed<TradeRecord, TradeRecord>({
+    name: 'trades',
     createConnection: (onUpdate) => tradeDataService.createConnection(onUpdate),
     load: () => tradeDataService.getTrades(),
     applyLoaded(items) {

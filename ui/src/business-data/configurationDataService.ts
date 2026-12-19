@@ -1,11 +1,10 @@
+import { request } from './apiClient'
+
 const CONFIGURATION_URL = '/api/configuration'
 
 export const configurationDataService = {
   async getValue(key: string): Promise<string> {
-    const response = await fetch(`${CONFIGURATION_URL}/${encodeURIComponent(key)}`)
-    if (!response.ok) {
-      throw new Error(`Failed to load configuration ${key} (HTTP ${response.status})`)
-    }
+    const response = await request(`${CONFIGURATION_URL}/${encodeURIComponent(key)}`, `Failed to load setting ${key}`)
     return response.text()
   },
 }
