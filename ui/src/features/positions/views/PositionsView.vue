@@ -3,7 +3,7 @@ import type { ColDef, GetRowIdParams } from 'ag-grid-community'
 import { AgGridVue } from 'ag-grid-vue3'
 import { storeToRefs } from 'pinia'
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
-import ConnectionIndicator from '@/shared/live-feed/ConnectionIndicator.vue'
+import GridFooter from '@/shared/grid/GridFooter.vue'
 import { darkTheme, defaultColDef } from '@/shared/grid/gridDefaults'
 import { usePositionStore } from '../stores/positionStore'
 import type { Position } from '../types/Position'
@@ -68,9 +68,7 @@ const columnDefs: ColDef<Position>[] = [
       @row-data-updated="flashUpdatedRows"
     />
   </div>
-  <div class="footer">
-    <ConnectionIndicator name="Positions" :status="status" />
-  </div>
+  <GridFooter class="footer" name="Positions" :status="status" />
 </template>
 
 <style scoped>
@@ -86,12 +84,5 @@ const columnDefs: ColDef<Position>[] = [
 
 .grid-content {
   height: 100%;
-}
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 auto;
-  padding: 10px 0;
 }
 </style>

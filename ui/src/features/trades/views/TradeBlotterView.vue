@@ -3,7 +3,7 @@ import type { ColDef, GetRowIdParams } from 'ag-grid-community'
 import { AgGridVue } from 'ag-grid-vue3'
 import { storeToRefs } from 'pinia'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import ConnectionIndicator from '@/shared/live-feed/ConnectionIndicator.vue'
+import GridFooter from '@/shared/grid/GridFooter.vue'
 import NewTradeModal from '../components/NewTradeModal.vue'
 import SideBadge from '../components/SideBadge.vue'
 import { darkTheme, defaultColDef } from '@/shared/grid/gridDefaults'
@@ -71,9 +71,7 @@ onBeforeUnmount(() => tradeStore.disconnect())
       +
     </button>
   </div>
-  <div class="footer">
-    <ConnectionIndicator name="Trades" :status="status" />
-  </div>
+  <GridFooter class="footer" name="Trades" :status="status" />
   <!-- v-if gives every opening a fresh, empty form -->
   <NewTradeModal v-if="showNewTrade" @close="showNewTrade = false" @submitted="showNewTrade = false" />
 </template>
@@ -88,13 +86,6 @@ onBeforeUnmount(() => tradeStore.disconnect())
   position: relative;
   flex: 1;
   margin: 12px auto 0;
-}
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 auto;
-  padding: 10px 0;
 }
 
 .grid {

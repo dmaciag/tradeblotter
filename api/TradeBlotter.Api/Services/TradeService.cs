@@ -40,7 +40,10 @@ public class TradeService : ITradeService
 
     public async Task<string?> GetRejectionReasonAsync(string symbol, string side, long quantity)
     {
-        var isSell = string.Equals(side, Side.SELL, StringComparison.OrdinalIgnoreCase);
+        symbol = Normalize(symbol);
+        side = Normalize(side);
+
+        var isSell =string.Equals(side, Side.SELL, StringComparison.OrdinalIgnoreCase);
 
         if (!isSell && !string.Equals(side, Side.BUY, StringComparison.OrdinalIgnoreCase))
         {
@@ -69,6 +72,14 @@ public class TradeService : ITradeService
 
     public async Task<string?> AddTradeAsync(TradeRecordInput input)
     {
+        input.Symbol = Normalize(input.Symbol);
+        input.Side = Normalize(input.Side);
+
+        if (input.Price <= 0)
+        {
+            return "Price must be greater than 0.";
+        }
+
         var symbolLock = SymbolLocks.GetOrAdd(input.Symbol, _ => new SemaphoreSlim(1, 1));
         await symbolLock.WaitAsync();
 
@@ -101,6 +112,8 @@ public class TradeService : ITradeService
             symbolLock.Release();
         }
     }
+
+    private static string Normalize(string value) => value.Trim().ToUpperInvariant();
 
     private async Task PublishTradeAsync(TradeRecord trade)
     {

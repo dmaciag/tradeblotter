@@ -16,6 +16,7 @@ export const darkTheme = themeQuartz.withPart(colorSchemeDark).withParams({
   borderColor: '#365490',
   cellHorizontalPadding: 8, // room for each header's name and icon
   headerTextColor: '#c3d4f7',
+  headerColumnResizeHandleColor: 'transparent',
   chromeBackgroundColor: '#1e3a6e', // filter popups
 })
 

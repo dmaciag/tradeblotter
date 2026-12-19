@@ -12,7 +12,7 @@ import { toastHost } from '@/shared/toast/toastHost'
     <RouterView />
   </main>
   <Teleport :to="toastHost">
-    <Toaster position="bottom-right" theme="dark" expand :visible-toasts="5" :style="{ '--width': '420px' }" />
+    <Toaster position="bottom-right" theme="dark" expand :visible-toasts="5" :style="{ '--width': '315px' }" />
   </Teleport>
 </template>
 

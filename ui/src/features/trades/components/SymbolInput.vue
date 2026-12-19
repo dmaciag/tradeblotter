@@ -31,6 +31,11 @@ function select(suggestion: string) {
   open.value = false
 }
 
+function finish() {
+  symbol.value = symbol.value.trim().toUpperCase()
+  open.value = false
+}
+
 function move(step: number) {
   if (!showList.value) {
     openList()
@@ -71,7 +76,7 @@ function onEscape(event: KeyboardEvent) {
       :aria-activedescendant="showList && activeIndex >= 0 ? `${id}-${activeIndex}` : undefined"
       @input="openList"
       @click="openList"
-      @blur="open = false"
+      @blur="finish"
       @keydown.down.prevent="move(1)"
       @keydown.up.prevent="move(-1)"
       @keydown.enter="onEnter"

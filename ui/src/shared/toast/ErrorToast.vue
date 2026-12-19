@@ -36,20 +36,21 @@ async function copy() {
 <style scoped>
 .toast {
   box-sizing: border-box;
-  width: 420px;
+  width: 315px;
   max-width: calc(100vw - 32px);
   margin-left: auto;
-  padding: 12px 16px;
+  padding: 9px 12px;
+  font-size: 12px;
   color: #fff;
   background: #b91c1c;
-  border-radius: 6px;
+  border-radius: 5px;
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .header strong {
@@ -57,12 +58,13 @@ async function copy() {
 }
 
 p {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   overflow-wrap: anywhere;
 }
 
 button {
-  padding: 4px 8px;
+  padding: 3px 6px;
+  font-size: 10px;
   color: #fff;
   background: rgba(255, 255, 255, 0.15);
   border: 0;
@@ -71,13 +73,13 @@ button {
 }
 
 pre {
-  max-height: 50vh;
-  margin: 10px 0 0;
-  padding: 10px;
+  max-height: 38vh;
+  margin: 8px 0 0;
+  padding: 8px;
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 12px;
+  font-size: 10px;
   text-align: left;
   background: #07112a;
   border-radius: 4px;
