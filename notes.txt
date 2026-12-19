@@ -1,0 +1,13 @@
+It might be a good idea to flatten the side in the DB as a 1 or 2.
+
+Average cost stays the same when we sell part of a position. It is what we paid for the shares we still hold, so a sell does not change it. Only a new buy does.
+Example: buy 100 at $150, then sell 20 at $250. Average cost stays $150, realized P&L is $2,000, and the break-even price is $125 ((15,000 - 5,000) / 80).
+Lowering the average cost on a profitable sell would count the profit twice once we show P&L.
+It might be a good idea to add Realized P&L and Break-even columns to the positions grid. The position service can calculate both from the trades, with no DB changes.
+
+Open question: if someone tries to sell more than our position shows, should that be a hard block or just a warning?
+Right now it is a hard block. The new trade modal shows the reason and disables Submit, and the API rejects the trade as well.
+With a warning, the trader could confirm and sell anyway, which would take the position negative (short). The API check would have to change too, not just the modal.
+
+We might want to have a caching layer in between the DB and the UI.
+Along with that, we need to figure out how often the UI should get data from the DB. What if someone runs a DML query directly against the DB, for example deleting data? The API pushes live updates only for trades that go through it, so the grid would not change until the screen is refreshed (or the live feed reconnects). This scenario needs to be covered too, including how the cache finds out about the change.

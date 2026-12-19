@@ -1,0 +1,4 @@
+@TradeBlotter.Api_HostAddress = http://localhost:5264
+
+GET {{TradeBlotter.Api_HostAddress}}/api/trade
+Accept: application/json
