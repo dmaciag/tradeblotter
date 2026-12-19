@@ -93,6 +93,8 @@ These are in the `AppConfig` section of `api/TradeBlotter.Api/appsettings.json`.
 
 ## Improvements
 
+- **Add Logging.** A true trade blotter and positions manager has tons of logging, info+warn+error to help with production debugging. The logging here is not simple as logging out a statement on every crud/operatoin. It needs to go on a dedicated LOG thread or LOG queue processor as to not block execution on the trade flow. throwing it onto async task doesnt work either, because async tasks don't guarantee that they wont hog the CPU in large quantity. This was a manual - no ai - edit.
+
 - **Store side as a number.** Save it in the database as 1 or 2 instead of text.
 - **Add Realized P&L and Break-even columns** to the positions grid. The position service can calculate both from the trades, with no database changes.
 - **Add a caching layer** between the database and the UI.
