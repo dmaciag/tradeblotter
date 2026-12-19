@@ -20,6 +20,10 @@ A trade blotter with live updates. Trades booked in one browser appear in every 
 
 ## Set up the database (first time only)
 
+Either run the commands below, or run the scripts by hand.
+
+### Option 1: command line
+
 From the root of the repository:
 
 ```
@@ -29,6 +33,18 @@ sqlcmd -S localhost -E -d tradeblotter -i db/DDL/stored_procedures/TradeRecordIn
 sqlcmd -S localhost -E -d tradeblotter -i db/DDL/stored_procedures/TradeRecordsGet_sp.sql
 sqlcmd -S localhost -E -d tradeblotter -i db/DDL/stored_procedures/TradeRecordsGetAll_sp.sql
 ```
+
+### Option 2: by hand
+
+In SQL Server Management Studio, create a database called `tradeblotter`. Then run these scripts against it, with the table first:
+
+1. `db/DDL/tables/TradeRecord.sql`
+2. The three stored procedures in `db/DDL/stored_procedures`, in any order:
+   - `TradeRecordInsert_sp.sql`
+   - `TradeRecordsGet_sp.sql`
+   - `TradeRecordsGetAll_sp.sql`
+
+### Connection
 
 The API connects to `localhost` with your Windows login. To use a different server, change `TradeBlotterDB` in `api/TradeBlotter.Api/appsettings.json`.
 
