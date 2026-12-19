@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
-import { positionDataService } from '../business-data/positionDataService'
+import { positionDataService } from '../services/positionDataService'
 import type { Position } from '../types/Position'
-import { createLiveFeed } from './liveFeed'
+import { createLiveFeed } from '@/shared/live-feed/liveFeed'
 
 interface PositionUpdate {
   position: Position

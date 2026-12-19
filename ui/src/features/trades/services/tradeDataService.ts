@@ -1,7 +1,7 @@
 import type { TradeRecord } from '../types/TradeRecord'
 import type { TradeRecordInput } from '../types/TradeRecordInput'
-import { request } from './apiClient'
-import { createHubConnection } from './hubConnection'
+import { request } from '@/shared/api/apiClient'
+import { createHubConnection } from '@/shared/api/hubConnection'
 
 const TRADES_URL = '/api/trade'
 const TRADES_HUB_URL = '/hubs/trades'

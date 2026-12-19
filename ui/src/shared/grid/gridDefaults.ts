@@ -6,7 +6,7 @@ import {
   themeQuartz,
   type ColDef,
 } from 'ag-grid-community'
-import ColumnHeader from '../components/ColumnHeader.vue'
+import ColumnHeader from './ColumnHeader.vue'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 

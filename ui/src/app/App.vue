@@ -2,8 +2,8 @@
 import { RouterView } from 'vue-router'
 import { Toaster } from 'vue-sonner'
 import 'vue-sonner/style.css'
-import NavMenu from './components/NavMenu.vue'
-import { toastHost } from './toast/toastHost'
+import NavMenu from './NavMenu.vue'
+import { toastHost } from '@/shared/toast/toastHost'
 </script>
 
 <template>

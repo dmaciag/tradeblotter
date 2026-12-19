@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue'
-import type { RecentOrder } from '../business-data/recentOrderCache'
-import { useToastHost } from '../toast/toastHost'
+import type { RecentOrder } from '../services/recentOrderCache'
+import { useToastHost } from '@/shared/toast/toastHost'
 
 defineProps<{ order: RecentOrder }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()

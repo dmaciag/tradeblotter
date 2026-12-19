@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import PositionsView from '../views/PositionsView.vue'
-import TradeBlotterView from '../views/TradeBlotterView.vue'
+import { PositionsView } from '@/features/positions'
+import { TradeBlotterView } from '@/features/trades'
 
 export const router = createRouter({
   history: createWebHistory(),

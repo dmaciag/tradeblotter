@@ -1,6 +1,6 @@
 import { HubConnectionState, type HubConnection } from '@microsoft/signalr'
 import { ref } from 'vue'
-import { configurationDataService } from '../business-data/configurationDataService'
+import { configurationDataService } from '../api/configurationDataService'
 import { dismissError, showError } from '../toast/errorToast'
 
 export type ConnectionStatus = 'off' | 'connecting' | 'connected' | 'reconnecting'

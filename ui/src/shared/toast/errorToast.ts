@@ -1,7 +1,7 @@
 import { markRaw } from 'vue'
 import { toast } from 'vue-sonner'
-import { ApiError } from '../business-data/apiClient'
-import ErrorToast from '../components/ErrorToast.vue'
+import { ApiError } from '../api/apiClient'
+import ErrorToast from './ErrorToast.vue'
 
 const component = markRaw(ErrorToast)
 

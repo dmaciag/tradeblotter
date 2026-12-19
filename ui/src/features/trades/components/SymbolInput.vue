@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
-import type { Position } from '../types/Position'
+import type { Position } from '@/features/positions'
 
 const MAX_SUGGESTIONS = 7
 

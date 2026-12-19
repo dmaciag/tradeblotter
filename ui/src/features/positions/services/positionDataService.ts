@@ -1,6 +1,6 @@
 import type { Position } from '../types/Position'
-import { request } from './apiClient'
-import { createHubConnection } from './hubConnection'
+import { request } from '@/shared/api/apiClient'
+import { createHubConnection } from '@/shared/api/hubConnection'
 
 const POSITIONS_URL = '/api/position'
 const POSITIONS_HUB_URL = '/hubs/positions'

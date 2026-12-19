@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
-import { tradeDataService } from '../business-data/tradeDataService'
+import { tradeDataService } from '../services/tradeDataService'
 import type { TradeRecord } from '../types/TradeRecord'
-import { createLiveFeed } from './liveFeed'
+import { createLiveFeed } from '@/shared/live-feed/liveFeed'
 
 function newestFirst(a: TradeRecord, b: TradeRecord) {
   if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? 1 : -1

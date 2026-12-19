@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ConnectionStatus } from '../stores/liveFeed'
+import type { ConnectionStatus } from './liveFeed'
 
 defineProps<{ name: string; status: ConnectionStatus }>()
 

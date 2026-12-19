@@ -1,5 +1,5 @@
 import type { TradeRecordInput } from '../types/TradeRecordInput'
-import { configurationDataService } from './configurationDataService'
+import { configurationDataService } from '@/shared/api/configurationDataService'
 
 export interface RecentOrder extends TradeRecordInput {
   submittedAt: number
