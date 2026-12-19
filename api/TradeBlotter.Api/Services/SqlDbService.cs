@@ -30,7 +30,8 @@ public class SqlDbService : ISqlDbService
 
             while (!reader.IsClosed && reader.FieldCount > 0)
             {
-                ds.Tables.Add().Load(reader);
+                var table = ds.Tables.Add();
+                table.Load(reader);
             }
 
             return ds;
@@ -60,6 +61,7 @@ public class SqlDbService : ISqlDbService
     {
         var command = new SqlCommand(storedProcedureName, connection) { CommandType = CommandType.StoredProcedure };
         command.Parameters.AddRange(parameters.ToArray());
+
         return command;
     }
 }

@@ -33,8 +33,9 @@ public class TradeService : ITradeService
     public async Task<IList<TradeRecord>> GetTradesAsync()
     {
         var trades = await _tradeRepository.GetAllTradesAsync();
+        var newestFirst = trades.Reverse().ToList();
 
-        return trades.Reverse().ToList();
+        return newestFirst;
     }
 
     public async Task<string?> GetRejectionReasonAsync(string symbol, string side, long quantity)
@@ -59,9 +60,11 @@ public class TradeService : ITradeService
         var position = await _positionService.GetPositionAsync(symbol);
         var available = Math.Max(0, position?.CurrentNetPosition ?? 0);
 
-        return quantity > available
+        var rejectionReason = quantity > available
             ? $"Cannot sell {quantity} {symbol}. Available position: {available}."
             : null;
+
+        return rejectionReason;
     }
 
     public async Task<string?> AddTradeAsync(TradeRecordInput input)

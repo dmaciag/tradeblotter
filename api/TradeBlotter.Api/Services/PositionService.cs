@@ -22,16 +22,18 @@ public class PositionService : IPositionService
     public async Task<IList<Position>> GetPositionsAsync()
     {
         var trades = await _tradeRepository.GetAllTradesAsync();
+        var positions = CalculatePositions(trades);
 
-        return CalculatePositions(trades);
+        return positions;
     }
 
     public async Task<Position?> GetPositionAsync(string symbol)
     {
         var trades = await _tradeRepository.GetTradesAsync(symbol);
+        var positions = CalculatePositions(trades);
+        var symbolPosition = positions.FirstOrDefault(position => string.Equals(position.Symbol, symbol, StringComparison.OrdinalIgnoreCase));
 
-        return CalculatePositions(trades)
-            .FirstOrDefault(position => string.Equals(position.Symbol, symbol, StringComparison.OrdinalIgnoreCase));
+        return symbolPosition;
     }
 
     public async Task PublishPositionUpdateAsync(string symbol, string side)
@@ -55,25 +57,27 @@ public class PositionService : IPositionService
 
     private IList<Position> CalculatePositions(IList<TradeRecord> trades)
     {
-        var positions = new Dictionary<string, Position>(StringComparer.OrdinalIgnoreCase);
+        var positionsBySymbol = new Dictionary<string, Position>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var trade in trades)
         {
-            if (!positions.TryGetValue(trade.Symbol, out var position))
+            if (!positionsBySymbol.TryGetValue(trade.Symbol, out var position))
             {
                 position = new Position { Symbol = trade.Symbol, CurrentNetPosition = 0, AverageCost = 0 };
-                positions.Add(trade.Symbol, position);
+                positionsBySymbol.Add(trade.Symbol, position);
             }
 
             ApplyTrade(position, trade);
         }
 
-        foreach (var position in positions.Values)
+        foreach (var position in positionsBySymbol.Values)
         {
             position.AverageCost = Math.Round(position.AverageCost, 4);
         }
 
-        return positions.Values.OrderBy(position => position.Symbol).ToList();
+        var positions = positionsBySymbol.Values.OrderBy(position => position.Symbol).ToList();
+
+        return positions;
     }
 
     private void ApplyTrade(Position position, TradeRecord trade)
